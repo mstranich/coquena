@@ -51,10 +51,15 @@ public sealed class ScopeContext
                 stem.Length == 4 && (stem.StartsWith("COM", StringComparison.Ordinal) || stem.StartsWith("LPT", StringComparison.Ordinal)) && "123456789¹²³".Contains(stem[3])) Unsafe();
         }
         var path = Root;
+        var exists = true;
         foreach (var part in parts)
         {
             path = Path.Combine(path, part);
-            if ((File.Exists(path) || Directory.Exists(path)) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0) Unsafe();
+            // One attribute query per segment; below a missing segment nothing can exist.
+            if (!exists) continue;
+            var attributes = new FileInfo(path).Attributes;
+            if ((int)attributes == -1) exists = false;
+            else if ((attributes & FileAttributes.ReparsePoint) != 0) Unsafe();
         }
         return path;
     }

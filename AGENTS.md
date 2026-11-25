@@ -67,10 +67,13 @@ Mantener cada entrega acotada; enlazar las reglas canónicas en vez de copiarlas
 
 - Revisar manualmente alcance, estado, dependencias y evidencia mediante board/search/view.
 - Documentación: comprobar sintaxis PlantUML, ejemplos JSON, enlaces locales y git diff --check.
-- Código futuro: pruebas pertinentes y resultados reproducibles según la entrega acordada.
-- Las tareas de runtime incluyen publicación Native AOT y ejecución del binario para
-  el destino acordado; compilar/pruebas administradas no sustituyen esa evidencia.
-- Comprobar dependencias en ese camino antes de adoptarlas; no posponer AOT al final.
+- Código: compilar (los analizadores AOT/trimming corren en la compilación) y ejecutar
+  las suites relacionadas con `dotnet run --project tests/Coquena.Tests -- --only <suites>`;
+  `--list` las enumera. La suite completa corre en paralelo sin opciones.
+- Release con tag: suite completa, publicación Native AOT win-x64 y prueba de humo del
+  binario publicado. Una tarea publica AOT sólo si agrega o cambia una dependencia o usa
+  APIs con advertencias de AOT.
+- Comprobar la compatibilidad AOT de una dependencia antes de adoptarla.
 - Informar cambios, verificaciones realmente ejecutadas, limitaciones y siguiente paso.
 - No presentar un borrador, un diagrama válido o una compilación como funcionalidad terminada.
 

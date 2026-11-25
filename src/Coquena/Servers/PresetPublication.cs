@@ -455,7 +455,7 @@ public sealed class PresetPublication(ScopeStore consumer, ScopeStore target, st
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var temporary = path + "." + ProjectDocuments.Id() + ".tmp";
         using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-        { file.Write(Encoding.UTF8.GetBytes(contents)); file.Flush(true); }
+        { file.Write(Encoding.UTF8.GetBytes(contents)); Durable.Flush(file); }
         File.Move(temporary, path, true);
     }
     private static JsonArray Strings(IEnumerable<string> values) => new(values.Select(v => (JsonNode?)JsonValue.Create(v)).ToArray());

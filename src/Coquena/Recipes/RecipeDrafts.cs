@@ -41,7 +41,7 @@ internal static class RecipeDrafts
             using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 stream.Write(draft);
-                stream.Flush(true);
+                Durable.Flush(stream);
             }
             if (File.Exists(file)) File.Replace(temporary, file, null);
             else File.Move(temporary, file);

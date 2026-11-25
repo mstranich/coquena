@@ -366,7 +366,7 @@ public sealed class CombinationPreparation(ScopeContext context)
         try
         {
             using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            var key = RandomNumberGenerator.GetBytes(32); file.Write(key); file.Flush(true); return key;
+            var key = RandomNumberGenerator.GetBytes(32); file.Write(key); Durable.Flush(file); return key;
         }
         catch (IOException) when (File.Exists(path))
         {

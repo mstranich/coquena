@@ -3,6 +3,9 @@ using Coquena;
 
 // Match the product's output contract, including fixture and failure diagnostics.
 Console.OutputEncoding = new System.Text.UTF8Encoding(false);
+// Crash tests interrupt processes; data already written survives that without a
+// device flush, which dominated suite time. The published product keeps flushing.
+Coquena.Durable.FlushToDisk = Environment.GetEnvironmentVariable("COQUENA_TEST_FSYNC") == "1";
 // Tests use the same language selection as the executable. An explicit test-only
 // switch exercises the same assertions with either delivered language.
 var testLanguage = args is ["--language", var selectedLanguage, ..] ? selectedLanguage : null;
@@ -405,13 +408,138 @@ if (args.Length == 2 && args[0] == "--storage-worker")
     return;
 }
 
+// Default run: named suites, optionally filtered, each one timed.
+//   Coquena.Tests [--only a,b] [--list] [--parallel N] [ruta-binario-nativo]
+// Several suites run in parallel processes (8 by default; --parallel 1 runs inline).
+string[]? only = null;
+var list = false;
+var parallel = 8;
+var rest = new List<string>();
+for (var i = 0; i < args.Length; i++)
+{
+    if (args[i] == "--only" && i + 1 < args.Length) only = args[++i].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    else if (args[i] == "--list") list = true;
+    else if (args[i] == "--parallel" && i + 1 < args.Length) parallel = Math.Max(1, int.Parse(args[++i]));
+    else rest.Add(args[i]);
+}
+var executable = rest.Count == 1 ? Path.GetFullPath(rest[0]) : null;
+if (rest.Count > 1 || (executable is not null && !File.Exists(executable)))
+    throw new ArgumentException("Uso: Coquena.Tests [--only suite1,suite2] [--list] [--parallel N] [ruta-binario-nativo]");
+
+var suites = new List<(string Name, Func<Task> Run)>
+{
+    ("Cli", () => CliCases(executable)),
+    ("Contract", Sync(Coquena.Tests.ContractTests.Run)),
+    ("Help", Sync(() => { Coquena.Tests.HelpTests.Run(null); if (executable is not null) Coquena.Tests.HelpTests.Run(executable); })),
+    ("Removal", Sync(() => Coquena.Tests.RemovalTests.Run(executable))),
+    ("Configuration", Sync(() => Coquena.Tests.ConfigurationTests.Run(executable))),
+    ("Parameter", Sync(() => Coquena.Tests.ParameterTests.Run(executable))),
+    ("ByteSize", Sync(Coquena.Tests.ByteSizeTests.Run)),
+    ("Retention", Sync(() => Coquena.Tests.RetentionTests.Run(executable))),
+    ("Server", Sync(() => Coquena.Tests.ServerTests.Run(executable))),
+    ("ServerRemoval", Sync(() => Coquena.Tests.ServerRemovalTests.Run(executable))),
+    ("ServerRuntime", Sync(() => Coquena.Tests.ServerRuntimeTests.Run(executable))),
+    ("Storage", Sync(Coquena.Tests.StorageTests.Run)),
+    ("ProjectPersistence", Sync(Coquena.Tests.ProjectPersistenceTests.Run)),
+    ("Recipe", Sync(Coquena.Tests.RecipeTests.Run)),
+    ("RecipeImport", Sync(Coquena.Tests.RecipeImportTests.Run)),
+    ("RecipeImportIntegration", Coquena.Tests.RecipeImportIntegrationTests.Run),
+    ("ScopedBackend", () => Coquena.Tests.ScopedBackendTests.Run(executable)),
+    ("ScopedModel", () => Coquena.Tests.ScopedModelTests.Run(executable)),
+    ("ScopedLocalModel", () => Coquena.Tests.ScopedLocalModelTests.Run(executable)),
+    ("Combination", Coquena.Tests.CombinationTests.Run),
+    ("PresetPublication", Coquena.Tests.PresetPublicationTests.Run),
+    ("Backend", () => Coquena.Tests.BackendTests.Run(executable)),
+    ("Download", () => Coquena.Tests.DownloadTests.Run(executable)),
+    ("ScopeTransfer", () => Coquena.Tests.ScopeTransferTests.Run(executable)),
+    ("Contention", Coquena.Tests.ContentionTests.Run),
+    ("Installer", () => Coquena.Tests.InstallerTests.Run(executable)),
+    ("BackendPublication", Coquena.Tests.BackendPublicationTests.Run),
+    ("ExternalBackend", () => Coquena.Tests.ExternalBackendTests.Run(executable)),
+    ("BackendUpdate", () => Coquena.Tests.BackendUpdateTests.Run(executable)),
+    ("BackendUpgrade", () => Coquena.Tests.BackendUpgradeTests.Run(executable)),
+    ("BackendDirectory", () => Coquena.Tests.BackendDirectoryTests.Run(executable)),
+    ("Resolution", Coquena.Tests.ResolutionTests.Run),
+    ("MtpResolution", () => Coquena.Tests.MtpResolutionTests.Run(executable)),
+    ("ModelSource", Coquena.Tests.ModelSourceTests.Run),
+    ("Gguf", Coquena.Tests.GgufTests.Run),
+    ("ModelInstaller", () => Coquena.Tests.ModelInstallerTests.Run(executable)),
+    ("ModelDirectory", () => Coquena.Tests.ModelDirectoryTests.Run(executable)),
+    ("ExternalModel", Sync(() => Coquena.Tests.ExternalModelTests.Run(executable))),
+    ("LocalIntegrity", () => Coquena.Tests.LocalIntegrityTests.Run(executable)),
+    ("ResourceVerification", () => Coquena.Tests.ResourceVerificationTests.Run(executable)),
+    ("ExternalMatching", Sync(() => Coquena.Tests.ExternalMatchingTests.Run(executable))),
+    ("ModelUpdate", () => Coquena.Tests.ModelUpdateTests.Run(executable)),
+    ("ModelUpgrade", () => Coquena.Tests.ModelUpgradeTests.Run(executable)),
+};
+if (list) { foreach (var suite in suites) Console.WriteLine(suite.Name); return; }
+if (only is not null)
+{
+    var unknown = only.Where(name => !suites.Any(s => s.Name.Equals(name, StringComparison.OrdinalIgnoreCase))).ToArray();
+    if (unknown.Length != 0) throw new ArgumentException("Suites desconocidas: " + string.Join(", ", unknown) + ". Usar --list.");
+}
+var timings = new List<(string Name, TimeSpan Elapsed)>();
+var total = Stopwatch.StartNew();
+var selected = suites.Where(s => only is null || only.Contains(s.Name, StringComparer.OrdinalIgnoreCase)).ToList();
+if (parallel > 1 && selected.Count > 1)
+{
+    // Each suite runs in its own process; output is replayed per suite, in order of completion.
+    var failed = new List<string>();
+    var gate = new SemaphoreSlim(parallel);
+    var outputLock = new object();
+    await Task.WhenAll(selected.Select(async suite =>
+    {
+        await gate.WaitAsync();
+        try
+        {
+            var start = new ProcessStartInfo(Environment.ProcessPath!)
+            { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
+            if (Path.GetFileNameWithoutExtension(Environment.ProcessPath!).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+                start.ArgumentList.Add(Path.Combine(AppContext.BaseDirectory, "Coquena.Tests.dll"));
+            start.ArgumentList.Add("--only"); start.ArgumentList.Add(suite.Name);
+            if (executable is not null) start.ArgumentList.Add(executable);
+            var watch = Stopwatch.StartNew();
+            using var child = Process.Start(start)!;
+            var stdout = child.StandardOutput.ReadToEndAsync();
+            var stderr = child.StandardError.ReadToEndAsync();
+            await child.WaitForExitAsync();
+            lock (outputLock)
+            {
+                timings.Add((suite.Name, watch.Elapsed));
+                if (child.ExitCode != 0)
+                {
+                    failed.Add(suite.Name);
+                    Console.WriteLine($"FALLÓ {suite.Name} (código {child.ExitCode})");
+                    Console.Write(stdout.Result); Console.Error.Write(stderr.Result);
+                }
+            }
+        }
+        finally { gate.Release(); }
+    }));
+    if (failed.Count != 0) Environment.ExitCode = 1;
+}
+else foreach (var (name, run) in selected)
+{
+    var watch = Stopwatch.StartNew();
+    await run();
+    timings.Add((name, watch.Elapsed));
+}
+Console.WriteLine();
+var overlapped = parallel > 1 && selected.Count > 1;
+Console.WriteLine(overlapped ? $"Tiempo por suite (hasta {parallel} en paralelo; los tiempos se superponen):" : "Tiempo por suite:");
+foreach (var (name, elapsed) in timings.OrderByDescending(t => t.Elapsed))
+    Console.WriteLine($"  {elapsed.TotalSeconds,7:F1} s  {name}");
+Console.WriteLine($"  {total.Elapsed.TotalSeconds,7:F1} s  tiempo real ({timings.Count} suites" +
+    (overlapped ? $"; suma de suites {timings.Sum(t => t.Elapsed.TotalSeconds):F1} s)" : ")"));
+
+static Func<Task> Sync(Action run) => () => { run(); return Task.CompletedTask; };
+
+static async Task CliCases(string? executable)
+{
 string[][] cases = [[], ["--help"], ["-h"], ["help"], ["invalid"],
     ["backend", "invalid"], ["--json"], ["--help", "extra"], ["invalid", "--help"],
     ["system"], ["system", "extra"], ["system", "probe", "extra"],
     ["system", "probe", "--json"], ["system", "probe", "--help"]];
-var executable = args.Length == 1 ? Path.GetFullPath(args[0]) : null;
-if (args.Length > 1 || (executable is not null && !File.Exists(executable)))
-    throw new ArgumentException("Uso: Coquena.Tests [ruta-binario-nativo]");
 
 foreach (var input in cases)
 {
@@ -452,49 +580,4 @@ foreach (var input in cases)
 
 Console.WriteLine($"OK: {cases.Length} casos administrados" +
     (executable is null ? "." : $" y {cases.Length} casos del ejecutable publicado."));
-
-Coquena.Tests.ContractTests.Run();
-Coquena.Tests.HelpTests.Run(null);
-if (executable is not null) Coquena.Tests.HelpTests.Run(executable);
-Coquena.Tests.RemovalTests.Run(executable);
-Coquena.Tests.ConfigurationTests.Run(executable);
-Coquena.Tests.ParameterTests.Run(executable);
-Coquena.Tests.ByteSizeTests.Run();
-Coquena.Tests.RetentionTests.Run(executable);
-Coquena.Tests.ServerTests.Run(executable);
-Coquena.Tests.ServerRemovalTests.Run(executable);
-Coquena.Tests.ServerRuntimeTests.Run(executable);
-Coquena.Tests.StorageTests.Run();
-Coquena.Tests.ProjectPersistenceTests.Run();
-Coquena.Tests.RecipeTests.Run();
-Coquena.Tests.RecipeImportTests.Run();
-await Coquena.Tests.RecipeImportIntegrationTests.Run();
-await Coquena.Tests.ScopedBackendTests.Run(executable);
-await Coquena.Tests.ScopedModelTests.Run(executable);
-await Coquena.Tests.ScopedLocalModelTests.Run(executable);
-await Coquena.Tests.CombinationTests.Run();
-await Coquena.Tests.PresetPublicationTests.Run();
-await Coquena.Tests.BackendTests.Run(executable);
-await Coquena.Tests.DownloadTests.Run(executable);
-await Coquena.Tests.ScopeTransferTests.Run(executable);
-await Coquena.Tests.ContentionTests.Run();
-
-await Coquena.Tests.InstallerTests.Run(executable);
-await Coquena.Tests.BackendPublicationTests.Run();
-await Coquena.Tests.ExternalBackendTests.Run(executable);
-await Coquena.Tests.BackendUpdateTests.Run(executable);
-await Coquena.Tests.BackendUpgradeTests.Run(executable);
-await Coquena.Tests.BackendDirectoryTests.Run(executable);
-await Coquena.Tests.ResolutionTests.Run();
-await Coquena.Tests.MtpResolutionTests.Run(executable);
-await Coquena.Tests.ModelSourceTests.Run();
-await Coquena.Tests.GgufTests.Run();
-await Coquena.Tests.ModelInstallerTests.Run(executable);
-
-await Coquena.Tests.ModelDirectoryTests.Run(executable);
-Coquena.Tests.ExternalModelTests.Run(executable);
-await Coquena.Tests.LocalIntegrityTests.Run(executable);
-await Coquena.Tests.ResourceVerificationTests.Run(executable);
-Coquena.Tests.ExternalMatchingTests.Run(executable);
-await Coquena.Tests.ModelUpdateTests.Run(executable);
-await Coquena.Tests.ModelUpgradeTests.Run(executable);
+}

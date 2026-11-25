@@ -390,7 +390,7 @@ public sealed partial class ModelInstaller(Home home, LocalStore? storage = null
                 using (var output = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None, 65536, FileOptions.Asynchronous))
                 {
                     await input.CopyToAsync(output, cancellation);
-                    output.Flush(true);
+                    Durable.Flush(output);
                 }
                 File.SetLastWriteTimeUtc(temporary, File.GetLastWriteTimeUtc(source));
             }

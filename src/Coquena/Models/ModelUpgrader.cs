@@ -151,7 +151,7 @@ public sealed partial class ModelInstaller
         // An interrupted copy only owns this temporary preparation file.
         Home.CheckLinks(temporary);
         using (var output = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None, 65536, FileOptions.Asynchronous))
-        { input.Position = 0; await input.CopyToAsync(output, cancellation); output.Flush(true); }
+        { input.Position = 0; await input.CopyToAsync(output, cancellation); Durable.Flush(output); }
         if ((await FileIntegrity.VerifyAsync(temporary, observed, cancellation)).Status != "verified") Fail("copy-verification-failed");
         File.SetLastWriteTimeUtc(temporary, File.GetLastWriteTimeUtc(source));
         File.Move(temporary, target);
@@ -259,7 +259,7 @@ public sealed partial class ModelInstaller
         Home.CheckLinks(temporary);
         using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read))
         using (var output = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
-        { input.CopyTo(output); output.Flush(true); }
+        { input.CopyTo(output); Durable.Flush(output); }
         if (!Equal(Coquena.Configuration.ModelDirectoryManager.Hash(temporary), reference.Value)) Fail("copy-verification-failed");
         File.SetLastWriteTimeUtc(temporary, File.GetLastWriteTimeUtc(source));
         File.Move(temporary, target, true);

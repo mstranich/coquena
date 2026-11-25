@@ -408,7 +408,7 @@ public sealed partial class BackendInstaller(Home home, LocalStore? storage = nu
                 if (Path.GetFileName(source) == ".coquena-owner" && Path.GetDirectoryName(source) == prepared) continue;
                 using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read))
                 using (var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                { input.CopyTo(output); output.Flush(true); }
+                { input.CopyTo(output); Durable.Flush(output); }
                 if (Coquena.Configuration.BackendDirectoryManager.Hash(source) != Coquena.Configuration.BackendDirectoryManager.Hash(destination)) Fail("copy-verification-failed");
             }
             fault?.Invoke(InstallStage.AfterCopy);
@@ -492,7 +492,7 @@ public sealed partial class BackendInstaller(Home home, LocalStore? storage = nu
                     await output.WriteAsync(buffer.AsMemory(0, bytes), cancellation);
                 }
                 if (written != entry.Length) Fail("invalid-archive-length");
-                output.Flush(true);
+                Durable.Flush(output);
             }
         }
     }

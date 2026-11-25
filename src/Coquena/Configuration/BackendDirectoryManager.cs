@@ -178,7 +178,7 @@ public sealed class BackendDirectoryManager(Home home, LocalStore? storage = nul
         Directory.CreateDirectory(target);
         var probe = Path.Combine(target, ".coquena-write-" + Guid.NewGuid().ToString("N"));
         using (var stream = new FileStream(probe, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose))
-        { stream.WriteByte(0); stream.Flush(true); }
+        { stream.WriteByte(0); Durable.Flush(stream); }
     }
     internal static void CheckAccess(BackendDirectoryTransaction plan)
     {

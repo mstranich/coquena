@@ -91,7 +91,7 @@ public sealed partial class LocalStore
         try
         {
             using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            { file.Write(bytes); file.Flush(true); }
+            { file.Write(bytes); Durable.Flush(file); }
             Home.CheckLinks(path);
             if (File.Exists(path)) File.Replace(temporary, path, null);
             else File.Move(temporary, path);

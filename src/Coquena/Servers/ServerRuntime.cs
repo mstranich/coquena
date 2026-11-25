@@ -89,7 +89,7 @@ public sealed partial class ServerRuntime(Home home, LocalStore? storage = null)
         Directory.CreateDirectory(Path.GetDirectoryName(home.PathFor(log))!);
         using (var file = new FileStream(home.PathFor(ini), FileMode.CreateNew, FileAccess.Write, FileShare.Read))
         {
-            file.Write(Encoding.UTF8.GetBytes(plan.Presets.Ini)); file.Flush(true);
+            file.Write(Encoding.UTF8.GetBytes(plan.Presets.Ini)); Durable.Flush(file);
         }
         WindowsServerProcess? child = null;
         var published = false;

@@ -414,7 +414,7 @@ public sealed class ScopeTransfers
         await using var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read);
         await using var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         await input.CopyToAsync(output, cancellation);
-        output.Flush(true);
+        Durable.Flush(output);
     }
     private sealed class ExtractionBudget { public int Entries; public long Bytes; }
     private async Task Extract(string archivePath, string prepared, ExtractionBudget budget, CancellationToken cancellation)
@@ -444,7 +444,7 @@ public sealed class ScopeTransfers
                 await output.WriteAsync(buffer.AsMemory(0, read), cancellation);
             }
             if (written != entry.Length) Fail("invalid-archive");
-            output.Flush(true);
+            Durable.Flush(output);
         }
     }
 }

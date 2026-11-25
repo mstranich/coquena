@@ -105,7 +105,7 @@ public sealed partial class LocalStore
                     {
                         using (var input = new FileStream(f.Source, FileMode.Open, FileAccess.Read, FileShare.Read))
                         using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                        { input.CopyTo(output); output.Flush(true); }
+                        { input.CopyTo(output); Durable.Flush(output); }
                         File.SetLastWriteTimeUtc(temporary, File.GetLastWriteTimeUtc(f.Source));
                         if (ModelDirectoryManager.Hash(temporary) != f.Hash) throw new IOException(Messages.StorageCopyUnverified.ToString());
                         Home.CheckLinks(f.Destination);

@@ -274,7 +274,7 @@ internal static class RecipeEdit
         try
         {
             using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            { stream.Write(candidate); stream.Flush(true); }
+            { stream.Write(candidate); Durable.Flush(stream); }
             foreach (var input in inputs.Keys.Order(StringComparer.OrdinalIgnoreCase))
             {
                 var id = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(input.ToUpperInvariant())));

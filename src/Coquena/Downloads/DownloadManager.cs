@@ -440,7 +440,7 @@ public sealed class DownloadManager(Home home, LocalStore? storage = null)
                     throw new DownloadException("continuity-unknown", Messages.TransferHttp416WithoutContinuity.ToString());
                 file = file with { ConfirmedBytes = 0, State = "pending" };
                 value.Files[index] = file; value = Save(value);
-                using (var reset = new FileStream(home.PathFor(file.PartialPath), FileMode.Create, FileAccess.Write)) reset.Flush(true);
+                using (var reset = new FileStream(home.PathFor(file.PartialPath), FileMode.Create, FileAccess.Write)) Durable.Flush(reset);
                 await Transfer(index); return;
             }
             if (response.Content.Headers.ContentEncoding.Count != 0)
@@ -512,7 +512,7 @@ public sealed class DownloadManager(Home home, LocalStore? storage = null)
                     var digest = hash.Snapshot();
                     if (FileIntegrity.Compare(digest, file.Identity).Status == "mismatch")
                         throw new DownloadException("remote-hash-mismatch", Messages.TransferRemoteShaMismatch.ToString());
-                    target.Flush(true);
+                    Durable.Flush(target);
                     file = file with { LocalIntegrity = digest, VerifiedWriteUtc = File.GetLastWriteTimeUtc(path) };
                 }
                 file = file with { State = "transferred" };
@@ -521,7 +521,7 @@ public sealed class DownloadManager(Home home, LocalStore? storage = null)
             async Task Checkpoint()
             {
                 if (file == savedFile && target.Position == savedFile.ConfirmedBytes) return;
-                target.Flush(true);
+                Durable.Flush(target);
                 file = file with { ConfirmedBytes = target.Length };
                 if (store.IsScoped && hash is not null) file = file with { CheckpointIntegrity = hash.Snapshot() };
                 value.Files[index] = file;

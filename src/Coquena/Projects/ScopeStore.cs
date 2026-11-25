@@ -310,9 +310,10 @@ public sealed class ScopeStore(ScopeContext context)
                 var saved = store.Context.PathFor($"local/generations/{generation}/state.json");
                 if (!File.Exists(saved) || !SharedFile.ReadAllBytes(saved).AsSpan().SequenceEqual(ProjectDocuments.Bytes(next)))
                     throw new StorageException("invalid-generation", Messages.ProjectGenerationStateMismatch.ToString());
-                _ = LoadDocuments(store.Context, next);
             }
-            return (Store: store, Next: next, Previous: previous);
+            // Verified once here and reused when publishing projections.
+            var nextDocuments = committed ? LoadDocuments(store.Context, next) : null;
+            return (Store: store, Next: next, Previous: previous, NextDocuments: nextDocuments);
         }).ToArray();
         if (committed)
         {
@@ -324,22 +325,29 @@ public sealed class ScopeStore(ScopeContext context)
             foreach (var item in participants)
             {
                 var previous = item.Previous is null ? null : LoadDocuments(item.Store.Context, item.Previous);
-                foreach (var (path, doc) in LoadDocuments(item.Store.Context, item.Next))
+                foreach (var (path, doc) in item.NextDocuments!)
                 {
+                    var physical = item.Store.Context.PathFor(path);
                     if (doc["kind"]!.GetValue<string>() == "recipe-intention")
                     {
                         // Unchanged intention must not overwrite an editor's changes
                         // during unrelated inventory/runtime commits.
                         if (previous?.GetValueOrDefault(path)?["data"]?["text"]?.GetValue<string>() == doc["data"]!["text"]!.GetValue<string>() &&
-                            File.Exists(item.Store.Context.PathFor(path))) continue;
+                            File.Exists(physical)) continue;
                         var bytes = ProjectDocuments.Utf8.GetBytes(doc["data"]!["text"]!.GetValue<string>());
-                        if (!File.Exists(item.Store.Context.PathFor(path)) || !SharedFile.ReadAllBytes(item.Store.Context.PathFor(path)).AsSpan().SequenceEqual(bytes))
-                            Replace(item.Store.Context.PathFor(path), bytes);
+                        if (!File.Exists(physical) || !SharedFile.ReadAllBytes(physical).AsSpan().SequenceEqual(bytes))
+                            Replace(physical, bytes);
                     }
-                    else Replace(item.Store.Context.PathFor(path), ProjectDocuments.Bytes(doc));
+                    else
+                    {
+                        // A projection already holding these exact bytes needs no durable rewrite.
+                        var bytes = ProjectDocuments.Bytes(doc);
+                        if (!File.Exists(physical) || !SharedFile.ReadAllBytes(physical).AsSpan().SequenceEqual(bytes))
+                            Replace(physical, bytes);
+                    }
                 }
                 if (previous is not null)
-                    foreach (var path in previous.Keys.Except(LoadDocuments(item.Store.Context, item.Next).Keys))
+                    foreach (var path in previous.Keys.Except(item.NextDocuments!.Keys))
                         File.Delete(item.Store.Context.PathFor(path));
             }
             fault?.Invoke(ScopeWriteStage.ProjectionsPublished);
@@ -413,7 +421,7 @@ public sealed class ScopeStore(ScopeContext context)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         using var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-        stream.Write(bytes); stream.Flush(true);
+        stream.Write(bytes); Durable.Flush(stream);
     }
     internal static void Replace(string path, byte[] bytes)
     {
