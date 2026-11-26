@@ -25,7 +25,7 @@ public sealed class Home
     }
 
     public static Home Resolve() => Resolve(Environment.GetEnvironmentVariable("COQUENA_HOME"),
-        Environment.GetEnvironmentVariable("USERPROFILE"));
+        Environment.GetEnvironmentVariable(OperatingSystem.IsWindows() ? "USERPROFILE" : "HOME"));
 
     public static Home Resolve(string? configured, string? profile)
     {

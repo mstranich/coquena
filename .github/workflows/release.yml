@@ -1,0 +1,158 @@
+name: Release
+
+# A tag v<version> builds every artifact, publishes the GitHub release and updates the
+# package managers. Tags with a suffix (v0.6.0-beta.1) are prereleases: no Scoop or winget.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - run: dotnet build Coquena.slnx -c Release
+      - run: dotnet run --no-build -c Release --project tests/Coquena.Tests
+
+  native:
+    needs: tests
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, rid: win-x64, archive: zip }
+          - { os: ubuntu-latest, rid: linux-x64, archive: tar.gz }
+          - { os: macos-latest, rid: osx-arm64, archive: tar.gz }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Versión del tag
+        run: echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+      - name: Publicar Native AOT
+        run: dotnet publish src/Coquena -c Release -r ${{ matrix.rid }} -p:Version=$VERSION -o out
+      - name: Prueba de humo
+        run: |
+          exe=out/coquena; [ -f out/coquena.exe ] && exe=out/coquena.exe
+          test "$("$exe" --version)" = "$VERSION"
+          "$exe" --help > /dev/null
+          COQUENA_HOME="$RUNNER_TEMP/home" "$exe" config update-check show
+      - name: Empaquetar
+        run: |
+          name=coquena-$VERSION-${{ matrix.rid }}
+          cp LICENSE out/
+          rm -f out/*.pdb out/*.dbg
+          rm -rf out/*.dSYM
+          if [ "${{ matrix.archive }}" = zip ]; then
+            (cd out && 7z a "../$name.zip" . > /dev/null)
+          else
+            tar -czf "$name.tar.gz" -C out .
+          fi
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ${{ matrix.rid }}
+          path: coquena-*.*
+          retention-days: 1
+
+  portable:
+    needs: tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+      - name: Publicar framework-dependent
+        run: |
+          VERSION=${GITHUB_REF_NAME#v}
+          dotnet publish src/Coquena -c Release -p:PublishAot=false -p:Version=$VERSION -o portable
+          test "$(dotnet portable/coquena.dll --version)" = "$VERSION"
+          cp LICENSE portable/
+          rm -f portable/*.pdb
+          (cd portable && zip -qr "../coquena-$VERSION-portable.zip" .)
+      - uses: actions/upload-artifact@v5
+        with:
+          name: portable
+          path: coquena-*.zip
+          retention-days: 1
+
+  release:
+    needs: [native, portable]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      stable: ${{ steps.kind.outputs.stable }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v5
+        with:
+          path: assets
+          merge-multiple: true
+      - id: kind
+        run: |
+          VERSION=${GITHUB_REF_NAME#v}
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          case "$VERSION" in *-*) echo "stable=false" >> "$GITHUB_OUTPUT";; *) echo "stable=true" >> "$GITHUB_OUTPUT";; esac
+      - name: Checksums
+        run: cd assets && sha256sum coquena-* > SHA256SUMS && cat SHA256SUMS
+      - name: Publicar la release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""; [ "${{ steps.kind.outputs.stable }}" = false ] && prerelease="--prerelease"
+          gh release create "$GITHUB_REF_NAME" assets/* $prerelease --verify-tag --generate-notes \
+            --title "Coquena $VERSION" --notes-file .github/release-notes.md
+
+  scoop:
+    needs: release
+    if: needs.release.outputs.stable == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Actualizar bucket/coquena.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=${GITHUB_REF_NAME#v}
+          gh release download "$GITHUB_REF_NAME" -p SHA256SUMS
+          hash=$(grep " coquena-$VERSION-win-x64.zip$" SHA256SUMS | cut -d' ' -f1)
+          url="https://github.com/${{ github.repository }}/releases/download/$GITHUB_REF_NAME/coquena-$VERSION-win-x64.zip"
+          jq --arg v "$VERSION" --arg u "$url" --arg h "$hash" \
+            '.version = $v | .architecture."64bit".url = $u | .architecture."64bit".hash = $h' \
+            bucket/coquena.json > bucket/coquena.json.new
+          mv bucket/coquena.json.new bucket/coquena.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "scoop: Coquena $VERSION" && git push origin main
+
+  winget:
+    needs: release
+    if: needs.release.outputs.stable == 'true'
+    runs-on: windows-latest
+    steps:
+      - name: Abrir el PR en microsoft/winget-pkgs
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        shell: pwsh
+        run: |
+          if (-not $env:WINGET_TOKEN) { Write-Host "Sin WINGET_TOKEN: se omite winget."; exit 0 }
+          $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          $url = "https://github.com/${{ github.repository }}/releases/download/$env:GITHUB_REF_NAME/coquena-$version-win-x64.zip"
+          Invoke-WebRequest https://aka.ms/wingetcreate/latest -OutFile wingetcreate.exe
+          .\wingetcreate.exe update mstranich.Coquena --version $version --urls $url --submit --token $env:WINGET_TOKEN

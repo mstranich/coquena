@@ -21,7 +21,7 @@ public static partial class Messages
     public static readonly Text StorageMoveInterruptedPreserved = new("Move interrupted; previous catalog, configuration and sources preserved. The next write command retries the verified copy.");
     public static readonly Text StorageReadOnlyFileNoResourcesMoved = new("Read-only file: {0}; no resources moved.");
     public static readonly Text StorageCOQUENAHOMEMustBeANonEmpty = new("COQUENA_HOME must be a non-empty absolute path.");
-    public static readonly Text StorageUserProfileNotAbsolute = new("USERPROFILE does not provide an absolute directory.");
+    public static readonly Text StorageUserProfileNotAbsolute = new("The user profile (USERPROFILE or HOME) does not provide an absolute directory.");
     public static readonly Text StoragePathOutsideTheManagedAreaOrInvalid = new("Path outside the managed area or invalid name.");
     public static readonly Text StorageLinksOrReparsePointsAreNotAllowed = new("Links or reparse points are not allowed in managed storage.");
     public static readonly Text StorageDocumentExceedsMiB = new("Document exceeds 16 MiB.");

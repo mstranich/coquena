@@ -27,4 +27,10 @@ public static partial class Messages
     public static readonly Text UpdateQueryFailed = new("the origin could not be queried; check the connection and repeat");
     public static readonly Text UpdateIntervention = new("the origin changed and the files must be chosen; repeat update in an interactive terminal");
     public static readonly Text UpdateOrphaned = new("no longer in the origin");
+    // New Coquena release notice (VersionNotice).
+    public static readonly Text NewVersionCommand = new("Coquena {0} is available. To update: {1}");
+    public static readonly Text NewVersionDownload = new("Coquena {0} is available: {1}");
+    public static readonly Text UpdateCheckShow = new("Checking for new Coquena versions: {0}.");
+    public static readonly Text UpdateCheckOn = new("on");
+    public static readonly Text UpdateCheckOff = new("off");
 }

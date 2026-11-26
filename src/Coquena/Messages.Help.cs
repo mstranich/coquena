@@ -206,6 +206,8 @@ public static partial class Messages
           config language list             List available languages
           config language export <code>    Write a language as JSON, a template
             External languages: COQUENA_HOME/languages/<code>.json
+          config update-check show|on|off  Notify new Coquena versions
+            One daily GitHub query; COQUENA_NO_UPDATE_CHECK=1 turns it off
           config observer-retry show|unset  Query/reset reconnection (1..30 s)
           config observer-retry set <initial-s> <maximum-s>
                                            Exponential backoff, at most 3600 s

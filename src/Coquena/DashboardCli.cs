@@ -512,6 +512,18 @@ internal static partial class DashboardCli
             return false;
         });
         Schedule(TickPeriod);
+        // A newer Coquena release becomes one notice; the query never blocks the interface.
+        var versionCheck = Task.Run(() => VersionNotice.CheckAsync(Home.Resolve(), cancellation: stop.Token));
+        app.AddTimeout(TimeSpan.FromSeconds(1), () =>
+        {
+            if (!versionCheck.IsCompleted) return true;
+            if (versionCheck.IsCompletedSuccessfully && versionCheck.Result is { } found)
+            {
+                Notify("▲", "ok", VersionNotice.Text(found, VersionNotice.Detect(Environment.ProcessPath)), -1);
+                Render();
+            }
+            return false;
+        });
         var consoleError = Console.Error;
         Console.SetError(TextWriter.Null);
         LiveLine.Silence(true);

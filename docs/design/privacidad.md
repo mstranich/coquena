@@ -12,6 +12,17 @@ publicación excluyen datos personales y del equipo utilizado. Esta regla tambi�
 se aplica a la evidencia versionada del proyecto. Una salida local o un log crudo
 no se considera compartible sólo por haberse generado correctamente.
 
+## Consulta de versiones nuevas
+
+Coquena consulta la lista pública de releases de su repositorio en GitHub, como
+máximo una vez por día, para avisar que existe una versión más reciente. La
+consulta no usa credenciales ni envía datos locales; GitHub recibe la dirección de
+red y la versión instalada, que viaja en el agente de usuario. Coquena sólo avisa:
+la actualización queda a cargo de la persona o de su gestor de paquetes.
+
+La consulta corre en segundo plano y un fallo no se informa. No se hace en CI, con
+`COQUENA_NO_UPDATE_CHECK` definida ni con `coquena config update-check off`.
+
 ## Contenido compartible
 
 No se publican nombres de usuario local o de equipo, correo personal, directorios

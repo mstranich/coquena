@@ -6,6 +6,8 @@ Console.OutputEncoding = new System.Text.UTF8Encoding(false);
 // Crash tests interrupt processes; data already written survives that without a
 // device flush, which dominated suite time. The published product keeps flushing.
 Coquena.Durable.FlushToDisk = Environment.GetEnvironmentVariable("COQUENA_TEST_FSYNC") == "1";
+// No test reaches GitHub; child processes inherit the switch.
+Environment.SetEnvironmentVariable("COQUENA_NO_UPDATE_CHECK", "1");
 // Tests use the same language selection as the executable. An explicit test-only
 // switch exercises the same assertions with either delivered language.
 var testLanguage = args is ["--language", var selectedLanguage, ..] ? selectedLanguage : null;
@@ -435,6 +437,7 @@ var suites = new List<(string Name, Func<Task> Run)>
     ("Configuration", Sync(() => Coquena.Tests.ConfigurationTests.Run(executable))),
     ("Parameter", Sync(() => Coquena.Tests.ParameterTests.Run(executable))),
     ("ByteSize", Sync(Coquena.Tests.ByteSizeTests.Run)),
+    ("VersionNotice", Coquena.Tests.VersionNoticeTests.Run),
     ("Retention", Sync(() => Coquena.Tests.RetentionTests.Run(executable))),
     ("Server", Sync(() => Coquena.Tests.ServerTests.Run(executable))),
     ("ServerRemoval", Sync(() => Coquena.Tests.ServerRemovalTests.Run(executable))),

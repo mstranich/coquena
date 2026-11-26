@@ -86,7 +86,8 @@ public sealed record ConfigDocument(int SchemaVersion, Guid? DefaultServerId,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.Always)] int? InferenceHistoryLimit = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? FilterMonitoringLogs = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string[]? HiddenBarResources = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Language = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Language = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? UpdateCheck = null);
 public sealed record ModelsDocument(int SchemaVersion, ModelRecord[] Models);
 public sealed record BackendsDocument(int SchemaVersion, BackendRecord[] Backends);
 public sealed record BackendUpdateCandidate(string Build, RemoteFile[] Artifacts,

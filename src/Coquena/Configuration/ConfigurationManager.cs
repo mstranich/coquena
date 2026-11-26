@@ -143,6 +143,10 @@ public sealed class ConfigurationManager(Home home, LocalStore? storage = null)
     public string? Language() => Config().Language;
     public void SetLanguage(string? code) => store.Update(DocumentKind.Config, Json.ConfigDocument, ContractValidation.Config,
         old => (old ?? new(1, null, null, new(5))) with { Language = code });
+    // Checking for new Coquena versions is on unless turned off.
+    public bool UpdateCheck() => Config().UpdateCheck ?? true;
+    public void SetUpdateCheck(bool? enabled) => store.Update(DocumentKind.Config, Json.ConfigDocument, ContractValidation.Config,
+        old => (old ?? new(1, null, null, new(5))) with { UpdateCheck = enabled == false ? false : null });
     public bool FilterMonitoringLogs() => Config().FilterMonitoringLogs ?? true;
     public void SetFilterMonitoringLogs(bool enabled) => store.Update(DocumentKind.Config, Json.ConfigDocument, ContractValidation.Config,
         old => (old ?? new(1, null, null, new(5))) with { FilterMonitoringLogs = enabled ? null : false });
