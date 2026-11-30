@@ -104,6 +104,16 @@ identidad lanzan `PlatformNotSupportedException`, los bloqueos `.writer.lock` se
 comportan distinto y varias pruebas usan rutas de Windows. AOT linux-x64 sin
 probar: falta `clang` en WSL (el runner de GitHub lo trae).
 
+### Workflow en GitHub (2026-11-30)
+
+- `v0.6.0-beta.1`: falló en pruebas por plazos vencidos (BackendPublication,
+  ServerRuntime, ProjectPersistence) con 8 suites en paralelo sobre 4 núcleos.
+  Sin release.
+- `v0.6.0-beta.2` con `--parallel 2`: todos los jobs en verde. AOT win-x64,
+  linux-x64 y osx-arm64 con prueba de humo en su runner, portable, prerelease
+  publicada con `SHA256SUMS`. Zip win-x64 descargado: checksum coincide,
+  `--version` = 0.6.0-beta.2. Scoop y winget omitidos por ser prerelease.
+
 Falta para cerrar: un tag de prueba que ejecute el workflow (Linux y macOS sin
 probar; WSL no tiene .NET), la primera publicación manual en winget
 (`wingetcreate new`) y el secreto `WINGET_TOKEN`. El manifiesto de Scoop apunta a

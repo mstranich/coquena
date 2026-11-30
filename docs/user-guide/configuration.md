@@ -12,6 +12,7 @@ has `show`, `set`, and `unset`; `unset` restores the default.
 | `observer-retry` | 1 s, up to 30 s | How `ps --watch` and `logs follow` reconnect |
 | `models-dir` | `models` in the Coquena home | Where global models are stored |
 | `backends-dir` | `backends` in the Coquena home | Where global backends are stored |
+| `update-check` | `on` | Whether Coquena notifies new versions |
 
 The **Coquena** category of the Configuration tab (≡) in the
 [terminal interface](terminal-interface.md) edits the same settings.
@@ -35,10 +36,29 @@ and save it as `languages/<code>.json` in the Coquena home:
 coquena config language export es-AR
 ```
 
+## New versions
+
+Coquena checks the public list of releases on GitHub at most once a day, in the
+background, and shows a notice when a newer version exists: at the end of a command,
+on the error output, and in the Notices tab of the terminal interface. The check sends
+no credentials or local data; GitHub receives your network address and the installed
+version. A failed check shows nothing. The notice never appears with `--json`, when
+the error output is redirected, or in CI.
+
+```powershell
+coquena config update-check show
+coquena config update-check set off
+coquena config update-check unset
+```
+
+`COQUENA_NO_UPDATE_CHECK=1` also turns it off, for example in scripts. Prereleases are
+only notified to a prerelease installation.
+
 ## Coquena home
 
 The home holds global services, resources, and settings. It is
-`%USERPROFILE%\.coquena` unless you set `COQUENA_HOME` to an absolute path:
+`%USERPROFILE%\.coquena` on Windows and `~/.coquena` on Linux and macOS, unless you
+set `COQUENA_HOME` to an absolute path:
 
 ```powershell
 $env:COQUENA_HOME = 'D:\coquena'

@@ -6,10 +6,31 @@ result. You write one small file, and Coquena prepares everything else.
 
 ## Install Coquena
 
-Download the Windows x64 ZIP from
+On Windows, install it with [Scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add coquena https://github.com/mstranich/coquena
+scoop install coquena
+```
+
+Or download the Windows x64 ZIP from
 [GitHub Releases](https://github.com/mstranich/coquena/releases) and extract it.
 Add the extracted folder to `PATH`, or replace `coquena` below with the full path
 to `coquena.exe`. The executable does not require .NET.
+
+Each release also includes experimental Linux x64 and macOS (Apple Silicon)
+builds, and a portable package that runs anywhere with .NET 10
+(`dotnet coquena.dll`). Coquena is developed and tested on Windows, so several
+features still depend on it. The macOS build is not signed: after extracting, run
+`xattr -d com.apple.quarantine coquena` once. Every release lists the SHA-256 of
+its files in `SHA256SUMS`.
+
+### Updates
+
+Once a day, Coquena checks GitHub for a newer release and shows a notice with the
+command to update: `scoop update coquena` for Scoop, or the release link for a
+manual download. Coquena never replaces itself. See
+[New versions](configuration.md#new-versions) to turn the check off.
 
 Backends and model weights are separate downloads and keep their own licenses.
 
@@ -187,7 +208,7 @@ dotnet pack .\src\Coquena\Coquena.csproj -c Release -p:PackAsTool=true -p:ToolCo
 dotnet pack .\src\Coquena\Coquena.csproj -c Release -r win-x64 -p:PackAsTool=true -p:ToolCommandName=coquena -p:ToolPackageRuntimeIdentifiers=win-x64 -o .\artifacts\tool
 
 # Install from the local packages.
-dotnet tool install --global coquena --version 0.5.0 --add-source .\artifacts\tool
+dotnet tool install --global coquena --version 0.6.0 --add-source .\artifacts\tool
 
 coquena --help
 ```

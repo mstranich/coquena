@@ -1,6 +1,6 @@
 # CLI reference
 
-This is a summary of Coquena 0.5.0. Run `coquena --help` for every option.
+This is a summary of Coquena 0.6.0. Run `coquena --help` for every option.
 
 Notation: `<value>` is required, `[value]` is optional, and `|` separates
 alternatives.
@@ -138,6 +138,7 @@ as `backend://cuda@12`, `model://key`, or `companion://key`.
 | `config language show\|set <auto\|code>\|unset\|list\|export <code>` | Choose the language |
 | `config observer-interval show\|set <s>\|unset` | Configure how often observers read |
 | `config observer-retry show\|set <initial-s> <max-s>\|unset` | Configure reconnection |
+| `config update-check show\|set <on\|off>\|unset` | Notify new Coquena versions |
 | `param list\|show <name>` | Inspect parameter definitions |
 | `param define <name> --file <definition.yaml>` | Define a parameter |
 | `param set <name> <field> <yaml-value>` | Change a definition |
@@ -150,3 +151,4 @@ as `backend://cuda@12`, `model://key`, or `companion://key`.
 | Variable | Purpose |
 | --- | --- |
 | `COQUENA_HOME` | Absolute path of the data and configuration folder |
+| `COQUENA_NO_UPDATE_CHECK` | Any value but `0` or `false` turns off the new-version check |

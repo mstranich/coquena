@@ -17,12 +17,12 @@ public static class ConfigurationCli
             if (command == "config")
             {
                 if (args is ["language", ..]) return Language(args, output, error, manager);
-                // config update-check show | on | off
+                // config update-check show | set <on|off> | unset
                 if (args is ["update-check", ..])
                 {
-                    if (args is not ["update-check", "show" or "on" or "off"]) Invalid();
+                    if (args is not (["update-check", "show" or "unset"] or ["update-check", "set", "on" or "off"])) Invalid();
                     manager ??= new(Home.Resolve());
-                    if (args[1] != "show") manager.SetUpdateCheck(args[1] == "on");
+                    if (args[1] != "show") manager.SetUpdateCheck(args[1] == "unset" || args[2] == "on");
                     output.WriteLine(Messages.UpdateCheckShow.Format(manager.UpdateCheck() ? Messages.UpdateCheckOn : Messages.UpdateCheckOff));
                     return 0;
                 }

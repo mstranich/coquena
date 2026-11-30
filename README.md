@@ -39,16 +39,17 @@ The name brings that image to llama.cpp: a guardian that looks after your
 their environment ready for work. Read more about the legend in
 [this Perfil article (in Spanish)](https://www.perfil.com/noticias/cultura/el-coquena-la-leyenda-del-guardian-invisible-de-la-fauna-andina-y-las-leyes-del-cerro-a35.phtml).
 
-## Current version: 0.5.0
+## Current version: 0.6.0
 
-Coquena 0.5.0 adds a terminal interface to watch and manage your local AI lab, a
-quick chat to try presets with their telemetry, and messages in English and
-Spanish. It builds on the shareable YAML recipes of 0.3.0: define a shared
-llama.cpp service, give each project its own model presets, and apply changes
-while the router keeps running.
+Coquena 0.6.0 is the first release you can install and update with Scoop, and it
+tells you when a newer version is out. It builds on 0.5.0, which added a terminal
+interface to watch and manage your local AI lab, a quick chat to try presets with
+their telemetry, and messages in English and Spanish, and on the shareable YAML
+recipes of 0.3.0.
 
-The current target is **Windows x64**, with a Native AOT executable that
-**does not require .NET to be installed**.
+Coquena is developed on **Windows x64**, with a Native AOT executable that
+**does not require .NET to be installed**. Each release also includes experimental
+Linux and macOS builds.
 
 - Write or receive a recipe and run it directly. Initialization is optional.
 - Combine YAML layers for services, models, presets, and experimental arguments.
@@ -65,8 +66,9 @@ notes before upgrading.
 
 ## Quick start
 
-Download and extract the Windows x64 ZIP from
-[GitHub Releases](https://github.com/mstranich/coquena/releases), then add the
+Install with [Scoop](https://scoop.sh) (`scoop bucket add coquena https://github.com/mstranich/coquena`,
+then `scoop install coquena`), or download and extract the Windows x64 ZIP from
+[GitHub Releases](https://github.com/mstranich/coquena/releases) and add the
 extracted folder to PATH. Backends and model weights are separate downloads and
 retain their own licenses.
 
