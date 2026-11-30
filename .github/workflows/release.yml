@@ -23,6 +23,9 @@ jobs:
 
   native:
     needs: tests
+    # Linux and macOS are experimental: a missing or failed build never holds the release.
+    continue-on-error: ${{ matrix.rid != 'win-x64' }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -90,6 +93,7 @@ jobs:
 
   release:
     needs: [native, portable]
+    if: ${{ !cancelled() && needs.portable.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -106,6 +110,8 @@ jobs:
           VERSION=${GITHUB_REF_NAME#v}
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           case "$VERSION" in *-*) echo "stable=false" >> "$GITHUB_OUTPUT";; *) echo "stable=true" >> "$GITHUB_OUTPUT";; esac
+      - name: Windows es obligatorio
+        run: ls assets/coquena-*-win-x64.zip
       - name: Checksums
         run: cd assets && sha256sum coquena-* > SHA256SUMS && cat SHA256SUMS
       - name: Publicar la release
