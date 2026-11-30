@@ -145,8 +145,9 @@ def git(*args: str) -> subprocess.CompletedProcess[bytes]:
 
 
 def released_guide_ref() -> str | None:
-    """Devuelve el tag más reciente que contiene el manual."""
-    tags = git("tag", "--list", "v*", "--sort=-v:refname").stdout.decode().split()
+    """Devuelve el tag estable más reciente que contiene el manual."""
+    # Las prereleases (v0.6.0-beta.2) no publican manual; git las ordena después de v0.6.0.
+    tags = [t for t in git("tag", "--list", "v*", "--sort=-v:refname").stdout.decode().split() if "-" not in t]
     return next((t for t in tags if git("cat-file", "-e", f"{t}:docs/{GUIDE}").returncode == 0), None)
 
 
