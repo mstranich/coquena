@@ -114,6 +114,16 @@ probar: falta `clang` en WSL (el runner de GitHub lo trae).
   publicada con `SHA256SUMS`. Zip win-x64 descargado: checksum coincide,
   `--version` = 0.6.0-beta.2. Scoop y winget omitidos por ser prerelease.
 
+### Release 0.6.0 (2026-11-30)
+
+- `v0.6.0`: el job de macOS quedó sin runner 15 min y fue cancelado; relanzado,
+  todos los jobs en verde. El workflow ahora no bloquea la release por Linux o
+  macOS (`continue-on-error`, `timeout-minutes: 30`); Windows es obligatorio.
+- El job `scoop` hizo el commit `scoop: Coquena 0.6.0` con URL y hash.
+- `scoop bucket add coquena <repo>` + `scoop install coquena`: hash verificado,
+  shim en `scoop\shims`, `coquena --version` = 0.6.0.
+- winget omitido sin `WINGET_TOKEN`.
+
 Falta para cerrar: un tag de prueba que ejecute el workflow (Linux y macOS sin
 probar; WSL no tiene .NET), la primera publicación manual en winget
 (`wingetcreate new`) y el secreto `WINGET_TOKEN`. El manifiesto de Scoop apunta a
