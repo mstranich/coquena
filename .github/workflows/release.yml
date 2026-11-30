@@ -18,7 +18,8 @@ jobs:
         with:
           global-json-file: global.json
       - run: dotnet build Coquena.slnx -c Release
-      - run: dotnet run --no-build -c Release --project tests/Coquena.Tests
+      # The runner has 4 cores; 8 suites at once make the time-bound tests miss their deadlines.
+      - run: dotnet run --no-build -c Release --project tests/Coquena.Tests -- --parallel 2
 
   native:
     needs: tests
