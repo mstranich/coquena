@@ -66,8 +66,14 @@ notes before upgrading.
 
 ## Quick start
 
-Install with [Scoop](https://scoop.sh) (`scoop bucket add coquena https://github.com/mstranich/coquena`,
-then `scoop install coquena`), or download and extract the Windows x64 ZIP from
+Install with [Scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add coquena https://github.com/mstranich/coquena
+scoop install coquena
+```
+
+Or download and extract the Windows x64 ZIP from
 [GitHub Releases](https://github.com/mstranich/coquena/releases) and add the
 extracted folder to PATH. Backends and model weights are separate downloads and
 retain their own licenses.
