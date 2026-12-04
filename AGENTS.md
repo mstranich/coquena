@@ -32,6 +32,14 @@
   las reglas funcionales o LeanSpec. No inventariar cada clase, anticipar implementación
   ni introducir reglas arquitectónicas. Si no cubre la consulta, buscar normalmente.
 
+## Skills del proyecto
+
+[.agents/skills](.agents/skills) contiene guías (`<nombre>/SKILL.md`) para cualquier agente.
+Leer la que corresponda antes de trabajar en su tema: `csharp-best-practices` (código C#),
+`error-handling` (validación y errores), `type-safety` (modelado con tipos) y `ci-cd`
+(pipelines y releases). Son guías generales: si contradicen este archivo o docs/design/,
+prevalecen estos.
+
 ## LeanSpec
 
 Adaptador local markdown, specs/ y .lean-spec/config.json. La CLI disponible es leanspec.
