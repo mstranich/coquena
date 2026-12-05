@@ -186,8 +186,12 @@ oficial como en uno externo; el alias no determina su propiedad ni su origen.
 Su calificación por proyecto y su conservación al importar se describen en
 [servicios y recetas](servicios-recetas.md#nombres-y-destino).
 
-`version` y `variant` seleccionan exclusivamente el backend oficial. La variante
-conserva su calificador, como `cuda@12` o `cuda@13`. Son filtros de selección, no
+`version` y `variant` seleccionan exclusivamente el backend oficial. Las variantes
+son `cpu`, `vulkan`, `metal`, `sycl`, `sycl-fp16`, `sycl-fp32`, `opencl-adreno` y
+las calificadas por versión mayor `cuda@<mayor>`, `rocm@<mayor>` y
+`openvino@<mayor>`; la variante conserva su calificador, como `cuda@12` o `cuda@13`.
+El build oficial de macOS arm64 es `metal`; el resto de los builds sin variante
+en su nombre son `cpu`. Son filtros de selección, no
 órdenes de volver a descargar recursos ya preparados válidos. El lock fija el build.
 No hay repositorio configurable de backends.
 

@@ -83,7 +83,8 @@ public static partial class Messages
           backend set --executable <path>
           backend show                     Query the backend of the recipe
           backend list                     List the revisions of the scope
-          backend download --version <version> --variant <variant> [--force]
+          backend download --version <version> --variant <variant>
+            [--platform <os-arch>] [--force]
             Prepare and protect an official installation without editing YAML
           backend protect <installation-id>  Protect a managed revision
           backend unprotect <installation-id>
@@ -96,9 +97,11 @@ public static partial class Messages
             --global (alias -g) selects COQUENA_HOME/global.
             backend show global accepts --service <name|default>.
             --json shows structured data. runtime is an alias of backend.
-            version: latest or bNNNN; variant: cpu, vulkan or cuda@<major>.
-            --force allows trying an incompatible backend with a warning;
-            it does not skip integrity or change the chosen variant.
+            version: latest or bNNNN; variant: cpu, vulkan, metal, sycl,
+            cuda@<major>, rocm@<major>, openvino@<major>...
+            Possible hardware incompatibility only warns.
+            --platform <os-arch> (win|linux|macos-x64|arm64) with --force
+            prepares a backend for another platform; it may not run here.
             An external executable is declared in service.backend.executable.
 
         Models:
@@ -144,7 +147,7 @@ public static partial class Messages
             Query a download; without an ID, list all of them
           download pause <download-id>      Pause and keep what was downloaded
           download resume <download-id> [--force]
-            Resume; --force only allows trying an incompatible backend
+            Resume; --force only authorizes a backend for another platform
           download cancel <download-id>     Cancel and delete the temporary files
 
               Scope: current project; --base <folder> selects the folder.

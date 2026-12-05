@@ -27,7 +27,7 @@ public sealed class ScopedCombinationResources(ScopeContext context, HardwareCon
             var intent = new BackendIntent(value.Get("version")?.Text, value.Get("variant")?.Text, value.Get("executable")?.Text);
             var pinned = exact?["selection"] is JsonObject backendSelection
                 ? ContractJson.Read(backendSelection.ToJsonString(), ContractJsonContext.Default.BackendDownloadSelection,
-                    s => ScopedBackends.CheckSelection(s, hardware, force, warning)) : null;
+                    s => ScopedBackends.CheckSelection(s, hardware, force || backends.HasInstallation(s), warning)) : null;
             var prepared = await backends.PrepareCombinationAsync(intent, hardware, transport, pinned, force, warning, cancellation, downloadProgress);
             var installed = Installation(backends.List(), prepared.ResourceId, prepared.InstallationId);
             var resolution = new JsonObject { ["origin"] = prepared.Ownership == "managed" ? "official" : "external" };

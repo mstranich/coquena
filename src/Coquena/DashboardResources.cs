@@ -314,7 +314,7 @@ internal static partial class DashboardCli
         try
         {
             var selection = item.Installation["selection"]!["backendSelection"]!.Deserialize(ContractJsonContext.Default.BackendDownloadSelection)!;
-            ScopedBackends.CheckSelection(selection, hardware, false, warnings.Add);
+            ScopedBackends.CheckSelection(selection, hardware, true, warnings.Add); // Describes an installation that already exists.
             return warnings.Count == 0 ? Messages.ResourceCompatibleUnverified.ToString() : string.Join(" · ", warnings);
         }
         catch (BackendException error) { return "▲ " + error.Message; }

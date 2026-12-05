@@ -44,7 +44,7 @@ public sealed class BackendUpgrader(Home home, LocalStore? storage = null, Backe
             try
             {
                 if (group.Count() != 1) throw new BackendException("ambiguous-latest", Messages.BackendAmbiguousTracking.ToString());
-                if (baseline.Platform != "win-x64" || !BackendCatalog.ValidFamily(baseline.Variant))
+                if (!BackendCatalog.KnownPlatform(baseline.Platform) || !BackendCatalog.ValidFamily(baseline.Variant))
                     throw new BackendException("invalid-tracking-filter", Messages.BackendFilterOutsideOfficial.ToString());
                 var observation = snapshot.Updates.SingleOrDefault(o => o.Origin == baseline.Origin && o.Variant == baseline.Variant && o.Platform == baseline.Platform);
                 if (observation is null || observation.BackendId != baseline.Id || observation.InstalledBuild != baseline.Build)

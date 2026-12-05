@@ -139,7 +139,8 @@ Preparar otra versión puede ocurrir con una instancia activa: se conserva su re
 `backend download --version <latest|bNNNN> --variant <variante>` prepara y protege
 una instalación oficial de cualquier plataforma de escritorio publicada; se ofrecen
 las de la plataforma del equipo. Una incompatibilidad de hardware se advierte sin
-detener la operación. `--force` autoriza preparar un backend de otra plataforma,
+detener la operación. `--platform <so-arq>` (`win`, `linux` o `macos` con `x64`
+o `arm64`) elige otra plataforma y requiere `--force`, que autoriza prepararla
 sin omitir integridad ni sustituir la variante.
 `download resume <operation-id> --force` da esa autorización para la reanudación
 de un backend; no se admite para modelos ni otras operaciones. Las reglas están en

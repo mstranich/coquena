@@ -34,7 +34,7 @@ Si todavía no hay servicios globales registrados, up prepara uno
 con el backend oficial de llama.cpp. Sondea sistema y hardware, consulta los builds
 oficiales disponibles y selecciona el más reciente con artefactos completos y una
 variante compatible, priorizando la aceleración que pueda justificar con la
-evidencia disponible (CUDA, Vulkan o CPU). Descarga y verifica lo necesario en el
+evidencia disponible (CUDA, Vulkan, Metal o CPU) en la plataforma del equipo. Descarga y verifica lo necesario en el
 ámbito global y registra el servicio y su alias default. La selección y sus motivos
 se informan al usuario; el sondeo no acredita un óptimo de rendimiento ni inferencia.
 Si no puede establecer una selección compatible, diagnostica antes de iniciar.

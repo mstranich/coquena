@@ -22,7 +22,7 @@ public static partial class Messages
     public static readonly Text BackendPathOutsideItsInstallation = new("Backend path outside its installation.");
     public static readonly Text BackendExternalReferenceWithoutAbsolutePath = new("External reference without absolute path.");
     public static readonly Text BackendManagedDirUnrecognized = new("Managed installation directory not recognized.");
-    public static readonly Text BackendNativeWindowsXRequired = new("Native Windows x64 required.");
+    public static readonly Text BackendNativeWindowsXRequired = new("Unsupported platform: Windows, Linux or macOS on x64 or arm64 required.");
     public static readonly Text BackendLatestSelectorUsage = new("Use [ggml/|oficial/]cpu|vulkan|cuda@\u003Cmajor\u003E:latest; pins and external resources are not queried.");
     public static readonly Text BackendLatestTrackingNotFound = new("That registered latest tracking does not exist.");
     public static readonly Text BackendFilterOutsideOfficial = new("Filter outside official families or platform.");
@@ -79,8 +79,8 @@ public static partial class Messages
     public static readonly Text BackendDownloadCancelledBackendNotInstalled = new("Download cancelled; backend not installed.");
     public static readonly Text BackendSpecifyTheIDOfAManagedInstallation = new("Specify the ID of a managed installation in the scope.");
     public static readonly Text BackendArtifactDoesNotMatchNativePlatform = new("Artifact does not match native platform.");
-    public static readonly Text BackendPreparationStoppedForceHint = new("Preparation stopped; --force allows trying with a warning.");
-    public static readonly Text BackendUsingABackendThatMayNotWork = new("\u26A0 Using a backend that may not work on this machine (--force).");
+    public static readonly Text BackendPreparationStoppedForceHint = new("Another platform: rejected. --force prepares it anyway; it may not run here.");
+    public static readonly Text BackendUsingABackendThatMayNotWork = new("\u26A0 Backend for {0}, not for this machine ({1}); it may not run here.");
     public static readonly Text BackendIncompleteOfficialArtifacts = new("Artifacts do not describe a complete official backend for this platform.");
     public static readonly Text BackendOfficialSelectionIsInconsistent = new("Official selection is inconsistent.");
     public static readonly Text BackendUnrelatedArtifacts = new("Selection contains artifacts unrelated to the backend.");
@@ -96,5 +96,5 @@ public static partial class Messages
     public static readonly Text BackendThatBackendVersionIsNotInstalled = new("That backend version is not installed.");
     public static readonly Text BackendServiceNotRegisteredInScope = new("Service not registered in scope.");
     public static readonly Text BackendSelectionMissing = new("Selection missing.");
-    public static readonly Text BackendIncompatibleDiagnostic = new("Incompatible backend: {0}");
+    public static readonly Text BackendIncompatibleDiagnostic = new("\u26A0 Possibly incompatible with this machine: {0} Continuing; if it fails, try another variant: {1}.");
 }

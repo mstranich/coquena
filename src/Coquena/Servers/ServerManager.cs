@@ -185,8 +185,8 @@ public sealed class ServerManager(Home home, LocalStore? storage = null)
     private BackendRecord Resolve(BackendSelection? selection, BackendRecord[] backends)
     {
         if (selection is null) throw new ConfigurationException(Messages.ServerBackendSelectionMissing.ToString());
-        var matches = backends.Where(b => selection.Kind == "fixed" ? b.Id == selection.BackendId :
-            b.Ownership == "managed" && b.Origin == selection.Origin && b.Variant == selection.Variant && b.TracksLatest && b.Platform == "win-x64").ToArray();
+        var matches = Coquena.Backends.BackendCatalog.PreferNative(backends.Where(b => selection.Kind == "fixed" ? b.Id == selection.BackendId :
+            b.Ownership == "managed" && b.Origin == selection.Origin && b.Variant == selection.Variant && b.TracksLatest), b => b.Platform);
         if (matches.Length != 1) throw new ConfigurationException(Messages.ServerSelectedBackendMissing.ToString());
         var backend = matches[0];
         ResourceRemoval.CheckPending(home, store, [backend.Id]);

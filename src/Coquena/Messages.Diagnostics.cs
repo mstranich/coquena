@@ -3,6 +3,8 @@ namespace Coquena;
 public static partial class Messages
 {
     public static readonly Text DiagnosticsOperatingSystemOrArchitectureDiffersFromThe = new("Operating system or architecture differs from the native platform.");
+    public static readonly Text DiagnosticsAppleSiliconIncludesMetal = new("Apple Silicon; the official build uses Metal.");
+    public static readonly Text DiagnosticsCoquenaCannotCheckThisFamily = new("Coquena cannot check {0} support on this machine yet.");
     public static readonly Text DiagnosticsNativeCPUArchitectureOfficialPortableFallback = new("Native CPU architecture; official portable fallback.");
     public static readonly Text DiagnosticsCoquenaCannotYetCheckCUDABackendsThey = new("Coquena cannot yet check CUDA {0} backends; they may work, but this is not guaranteed.");
     public static readonly Text DiagnosticsCouldNotReadTheNVIDIADriverVersion = new("Could not read the NVIDIA driver version or detect GPUs; backend compatibility is unconfirmed.");

@@ -60,6 +60,62 @@ internal static class BackendTests
             Encoding.UTF8, "application/json")
     };
 
+    // Asset names from an official release (b13019), all platforms.
+    private static void CatalogAcrossPlatforms()
+    {
+        const string tag = "b13019";
+        string[] names = ["cudart-llama-b13019-bin-ubuntu-cuda-12.8-x64.tar.gz", "cudart-llama-b13019-bin-ubuntu-cuda-13.5-arm64.tar.gz",
+            "cudart-llama-b13019-bin-ubuntu-cuda-13.5-x64.tar.gz", "cudart-llama-bin-win-cuda-12.4-x64.zip",
+            "cudart-llama-bin-win-cuda-13.5-arm64.zip", "cudart-llama-bin-win-cuda-13.5-x64.zip",
+            "llama-b13019-bin-android-arm64-snapdragon.tar.gz", "llama-b13019-bin-android-arm64.tar.gz",
+            "llama-b13019-bin-linux-arm64-snapdragon.tar.gz", "llama-b13019-bin-macos-arm64.tar.gz", "llama-b13019-bin-macos-x64.tar.gz",
+            "llama-b13019-bin-ubuntu-26.04-s390x.tar.gz", "llama-b13019-bin-ubuntu-arm64.tar.gz", "llama-b13019-bin-ubuntu-cuda-12.8-x64.tar.gz",
+            "llama-b13019-bin-ubuntu-cuda-13.5-arm64.tar.gz", "llama-b13019-bin-ubuntu-cuda-13.5-x64.tar.gz",
+            "llama-b13019-bin-ubuntu-openvino-2026.5-x64.tar.gz", "llama-b13019-bin-ubuntu-rocm-10.0-x64.tar.gz",
+            "llama-b13019-bin-ubuntu-s390x.tar.gz", "llama-b13019-bin-ubuntu-sycl-fp16-x64.tar.gz", "llama-b13019-bin-ubuntu-sycl-fp32-x64.tar.gz",
+            "llama-b13019-bin-ubuntu-vulkan-arm64.tar.gz", "llama-b13019-bin-ubuntu-vulkan-x64.tar.gz", "llama-b13019-bin-ubuntu-x64.tar.gz",
+            "llama-b13019-bin-ubuntu-zdnn-s390x.tar.gz", "llama-b13019-bin-win-cpu-arm64.zip", "llama-b13019-bin-win-cpu-x64.zip",
+            "llama-b13019-bin-win-cuda-12.4-x64.zip", "llama-b13019-bin-win-cuda-13.5-arm64.zip", "llama-b13019-bin-win-cuda-13.5-x64.zip",
+            "llama-b13019-bin-win-opencl-adreno-arm64.zip", "llama-b13019-bin-win-openvino-2026.5-x64.zip", "llama-b13019-bin-win-rocm-10.0-x64.zip",
+            "llama-b13019-bin-win-sycl-x64.zip", "llama-b13019-bin-win-vulkan-arm64.zip", "llama-b13019-bin-win-vulkan-x64.zip",
+            "llama-b13019-ui.tar.gz", "llama-b13019-xcframework.zip"];
+        var release = new OfficialRelease(tag, names.Select(n => Asset(n, tag)).ToArray());
+        var linux = Unknown() with { Platform = "linux-x64" };
+        var all = BackendCatalog.Resolve([release], linux).Alternatives;
+        string Key(BackendCandidate c) => $"{c.Platform}/{c.Variant}";
+        string[] expected = ["linux-arm64/cpu", "linux-arm64/cuda@13", "linux-arm64/vulkan", "linux-x64/cpu", "linux-x64/cuda@12",
+            "linux-x64/cuda@13", "linux-x64/openvino@2026", "linux-x64/rocm@10", "linux-x64/sycl-fp16", "linux-x64/sycl-fp32",
+            "linux-x64/vulkan", "macos-arm64/metal", "macos-x64/cpu", "win-arm64/cpu", "win-arm64/cuda@13", "win-arm64/opencl-adreno",
+            "win-arm64/vulkan", "win-x64/cpu", "win-x64/cuda@12", "win-x64/cuda@13", "win-x64/openvino@2026", "win-x64/rocm@10",
+            "win-x64/sycl", "win-x64/vulkan"];
+        Check(all.Select(Key).Order(StringComparer.Ordinal).SequenceEqual(expected), "desktop artifacts of every platform, nothing else");
+        Check(all.Where(c => c.Variant.StartsWith("cuda@")).All(c => c.Complete && c.Artifacts.Length == 2), "cudart paired on every platform");
+        Check(all.Single(c => Key(c) == "linux-x64/cuda@12").Artifacts[1].Name == "cudart-llama-b13019-bin-ubuntu-cuda-12.8-x64.tar.gz", "linux cudart");
+        Check(BackendCatalog.Resolve([release], linux).Selected is { Variant: "cpu", Platform: "linux-x64" }, "automatic linux without evidence: cpu");
+        Check(BackendCatalog.Resolve([release], linux with { Vulkan = new("compatible", "GPU") }).Selected?.Variant == "vulkan", "automatic linux vulkan");
+        Check(BackendCatalog.Resolve([release], linux, "rocm@10").Selected?.Compatibility == "unknown", "explicit rocm unknown");
+        Check(BackendCatalog.Resolve([release], linux, "cpu", platform: "macos-arm64").Selected is null, "metal is the macOS arm64 family");
+        Check(BackendCatalog.Resolve([release], linux, "metal", platform: "macos-arm64").Selected?.Compatibility == "incompatible", "explicit other platform resolvable");
+        Check(BackendCatalog.Resolve([release], linux, platform: "macos-arm64").Selected is null, "no automatic selection for another platform");
+        Check(BackendCatalog.Resolve([release], Unknown() with { Platform = "macos-arm64" }).Selected?.Variant == "metal", "automatic macOS metal");
+        Check(BackendCatalog.Resolve([release], Nvidia(), "cuda@13").Selected?.Artifacts[0].Name == "llama-b13019-bin-win-cuda-13.5-x64.zip", "windows unchanged");
+        foreach (var family in new[] { "metal", "sycl-fp16", "opencl-adreno", "rocm@10", "openvino@2026" })
+            Check(BackendCatalog.ValidFamily(family), $"family {family}");
+        foreach (var family in new[] { "rocm", "rocm@0", "openvino@01", "zdnn", "snapdragon", "metal@1" })
+            Check(!BackendCatalog.ValidFamily(family), $"invalid family {family}");
+        Check(BackendCatalog.KnownPlatform("linux-arm64") && !BackendCatalog.KnownPlatform("ubuntu-x64") && !BackendCatalog.KnownPlatform("linux-s390x"), "platforms");
+
+        var candidate = BackendCatalog.Resolve([release], linux, "metal", platform: "macos-arm64").Selected!;
+        List<string> warnings = [];
+        Fails(() => ScopedBackends.CheckCompatibility(candidate, linux, false, warnings.Add), "unsupported-platform");
+        ScopedBackends.CheckCompatibility(candidate, linux, true, warnings.Add);
+        Check(warnings.Count == 1 && warnings[0].Contains("macos-arm64") && warnings[0].Contains("linux-x64"), "--force warns about the other platform");
+        var incompatible = BackendCatalog.Resolve([release], linux with { Vulkan = new("incompatible", "no device") }, "vulkan").Selected!;
+        warnings.Clear();
+        ScopedBackends.CheckCompatibility(incompatible, linux with { Vulkan = new("incompatible", "no device") }, false, warnings.Add);
+        Check(warnings.Count == 1 && warnings[0].Contains("cpu"), "hardware incompatibility warns and suggests without stopping");
+    }
+
     public static async Task Run(string? executable)
     {
         var hardware = Nvidia();
@@ -67,7 +123,8 @@ internal static class BackendTests
         var older = Release("b10009", "cpu-x64", "cuda-12.4-x64", "cuda-13.4-x64", "vulkan-x64");
         var resolution = BackendCatalog.Resolve([older, newerCpu], hardware);
         Check(resolution.Selected?.Release == "b10010" && resolution.Selected.Variant == "cpu", "build priority before hardware, numeric not lexical");
-        Check(resolution.Alternatives.All(c => !c.Variant.StartsWith("rocm")), "exclude unsupported families");
+        Check(resolution.Alternatives.Single(c => c.Variant == "rocm@10").Compatibility == "unknown", "unverifiable family offered as unknown");
+        CatalogAcrossPlatforms();
         Check(BackendCatalog.Resolve([newerCpu, older], hardware, "cuda@12").Selected?.Release == "b10009", "latest constrained by CUDA filter");
         Check(BackendCatalog.Resolve([older], hardware).Selected?.Variant == "cuda@13", "CUDA highest compatible major");
         Check(BackendCatalog.Resolve([older], Nvidia(12040)).Selected?.Variant == "cuda@12", "exclude incompatible newer CUDA");
@@ -186,7 +243,7 @@ internal static class BackendTests
         using (var client = new HttpClient(fixture))
         using (var output = new StringWriter())
         using (var error = new StringWriter())
-            Check(BackendCli.Run(["backend", "remote"], output, error, () => hardware with { Platform = "win-arm64" }, new(client)) == 1 &&
+            Check(BackendCli.Run(["backend", "remote"], output, error, () => hardware with { Platform = "linux-s390x" }, new(client)) == 1 &&
                 fixture.Calls.Count == 0 && error.ToString().Contains("unsupported-platform"), "M1 native platform boundary before network");
         if (executable is not null)
         {

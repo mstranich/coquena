@@ -19,11 +19,16 @@ public static unsafe partial class HardwareProbe
 
     public static HardwareContext Inspect() => Inspect(null, null);
 
+    // Operating system and architecture of this process, named as the backend catalog names platforms.
+    public static string HostPlatform { get; } =
+        $"{(OperatingSystem.IsWindows() ? "win" : OperatingSystem.IsLinux() ? "linux" : OperatingSystem.IsMacOS() ? "macos" : "other")}-" +
+        RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
+
     private static HardwareContext Inspect(HashSet<string>? cudaIds, HashSet<string>? vulkanIds)
     {
         var arch = RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
         if (!OperatingSystem.IsWindows())
-            return new($"{(OperatingSystem.IsLinux() ? "linux" : "other")}-{arch}", RuntimeInformation.OSDescription,
+            return new(HostPlatform, RuntimeInformation.OSDescription,
                 null, [], null, [], new("unknown", Messages.DiagnosticsCUDAProbingIsOnlyImplementedOnWindows.Data()), new("unknown", Messages.DiagnosticsVulkanProbingIsOnlyImplementedOnWindows.Data()));
         return Windows(arch, cudaIds, vulkanIds);
     }

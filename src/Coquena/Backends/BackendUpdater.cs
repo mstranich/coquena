@@ -29,7 +29,7 @@ public sealed class BackendUpdater(Home home, LocalStore? storage = null)
     public async Task<BackendUpdateResult[]> UpdateAsync(string? selector, HardwareContext hardware,
         OfficialBackendSource source, CancellationToken cancellation = default)
     {
-        if (hardware.Platform != "win-x64") throw new BackendException("unsupported-platform", Messages.BackendNativeWindowsXRequired.ToString());
+        if (!BackendCatalog.KnownPlatform(hardware.Platform)) throw new BackendException("unsupported-platform", Messages.BackendNativeWindowsXRequired.ToString());
         string? variant = null;
         if (selector is not null)
         {

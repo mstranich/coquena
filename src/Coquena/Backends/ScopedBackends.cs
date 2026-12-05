@@ -153,12 +153,19 @@ public sealed class ScopedBackends(ScopeContext context,
     public async Task<PreparedBackend> DownloadAsync(BackendIntent intent, HardwareContext hardware,
         IDownloadTransport transport, bool explicitlyRequested = true, bool force = false,
         Action<string>? warning = null, CancellationToken cancellation = default, BackendDownloadSelection? expectedSelection = null,
-        Action<OperationDocument>? progress = null)
+        Action<OperationDocument>? progress = null, string? platform = null)
     {
         intent.Validate();
         if (intent.Executable is not null) throw new BackendException("external-not-downloadable", Messages.BackendAnExternalResourceIsUsedInPlace.ToString());
-        var resolution = resolve is not null ? await resolve(hardware, intent.Variant!, intent.Version!, cancellation)
-            : await ResolveOfficial(hardware, intent.Variant!, intent.Version!, cancellation);
+        // Another platform's hardware cannot be probed from here: resolve it with unknown evidence.
+        var target = platform is null || platform == hardware.Platform ? hardware : hardware with
+        {
+            Platform = platform, CudaDriverVersion = null, CudaDevices = [],
+            Cuda = new("unknown", Messages.DiagnosticsOperatingSystemOrArchitectureDiffersFromThe.Data()),
+            Vulkan = new("unknown", Messages.DiagnosticsOperatingSystemOrArchitectureDiffersFromThe.Data()),
+        };
+        var resolution = resolve is not null ? await resolve(target, intent.Variant!, intent.Version!, cancellation)
+            : await ResolveOfficial(target, intent.Variant!, intent.Version!, cancellation);
         var candidate = resolution.Selected ?? throw new BackendException("no-candidate", Messages.BackendIncompleteExplicitArtifacts.ToString());
         if (candidate.Variant != intent.Variant || intent.Version != "latest" && candidate.Release != intent.Version || !candidate.Complete)
             throw new BackendException("invalid-selection", Messages.BackendResolutionDoesNotMatchIntention.ToString());
@@ -246,23 +253,24 @@ public sealed class ScopedBackends(ScopeContext context,
         store.Commit(snapshot.Revision, docs);
     }
 
+    // Another platform needs --force; hardware evidence only warns and suggests, it never stops.
     public static void CheckCompatibility(BackendCandidate candidate, HardwareContext hardware, bool force, Action<string>? warning)
     {
         if (candidate.Platform != hardware.Platform)
-            throw new BackendException("unsupported-platform", Messages.BackendArtifactDoesNotMatchNativePlatform.ToString());
-        if (candidate.Compatibility == "incompatible")
         {
-            warning?.Invoke(Messages.BackendIncompatibleDiagnostic.Format(candidate.Diagnostic));
-            if (!force) throw new BackendException("backend-incompatible", Messages.BackendPreparationStoppedForceHint.ToString());
-            warning?.Invoke(Messages.BackendUsingABackendThatMayNotWork.ToString());
+            if (!force) throw new BackendException("unsupported-platform", Messages.BackendPreparationStoppedForceHint.ToString());
+            warning?.Invoke(Messages.BackendUsingABackendThatMayNotWork.Format(candidate.Platform, hardware.Platform));
         }
+        else if (candidate.Compatibility == "incompatible")
+            warning?.Invoke(Messages.BackendIncompatibleDiagnostic.Format(candidate.Diagnostic,
+                candidate.Variant == "vulkan" ? "cpu" : "vulkan, cpu"));
         else if (candidate.Compatibility != "compatible") warning?.Invoke(Messages.OutputWarningDetail.Format(candidate.Diagnostic));
     }
 
     public static void CheckSelection(BackendDownloadSelection selection, HardwareContext hardware, bool force, Action<string>? warning)
     {
         var candidate = BackendCatalog.Resolve([new(selection.Release, selection.Artifacts.Select(a =>
-            new ReleaseAsset(a.Path, a.Size ?? 0, "")).ToArray())], hardware, selection.Variant, selection.Release).Selected
+            new ReleaseAsset(a.Path, a.Size ?? 0, "")).ToArray())], hardware, selection.Variant, selection.Release, selection.Platform).Selected
             ?? throw new BackendException("invalid-selection", Messages.BackendIncompleteOfficialArtifacts.ToString());
         if (selection.Origin != "ggml" || selection.Platform != candidate.Platform || selection.Family != candidate.Variant.Split('@')[0])
             throw new BackendException("invalid-selection", Messages.BackendOfficialSelectionIsInconsistent.ToString());
@@ -294,7 +302,8 @@ public sealed class ScopedBackends(ScopeContext context,
         else
         {
             var selection = ReadSelection(installation);
-            CheckSelection(selection, hardware, force, warning);
+            // An installed backend from another platform was authorized when it was prepared: warn on every use.
+            CheckSelection(selection, hardware, true, warning);
             var directory = context.PathFor(installation["location"]!.GetValue<string>());
             if (!Directory.Exists(directory)) throw new BackendException("backend-installation-absent", Messages.BackendFixedInstallationMissing.ToString());
             foreach (var file in installation["files"]!.AsArray())
@@ -365,6 +374,10 @@ public sealed class ScopedBackends(ScopeContext context,
     private static BackendDownloadSelection ReadSelection(JsonNode installation) =>
         installation["selection"]!["backendSelection"]!.Deserialize(ContractJsonContext.Default.BackendDownloadSelection)
             ?? throw new BackendException("invalid-selection", Messages.BackendSelectionMissing.ToString());
+    // True when this scope already holds that exact selection: it was prepared (and, for another platform, forced) here.
+    public bool HasInstallation(BackendDownloadSelection selection) => List().Any(resource =>
+        resource!["ownership"]!.GetValue<string>() == "managed" &&
+        resource["installations"]!.AsArray().Any(installation => SameSelection(installation!, selection)));
     private static bool SameSelection(JsonNode installation, BackendDownloadSelection selection) =>
         installation["selection"]?["backendSelection"] is { } node &&
         JsonNode.DeepEquals(node, SelectionNode(selection));

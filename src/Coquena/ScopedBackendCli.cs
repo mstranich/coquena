@@ -21,7 +21,7 @@ public static class ScopedBackendCli
         try
         {
             var global = false; var json = false; var force = false;
-            string? projectDirectory = null, service = null, version = null, variant = null, installation = null;
+            string? projectDirectory = null, service = null, version = null, variant = null, installation = null, platform = null;
             var files = new List<string>(); var env = new List<string>(); var seen = new HashSet<string>();
             for (var i = 1; i < args.Length; i++)
             {
@@ -33,7 +33,7 @@ public static class ScopedBackendCli
                     else if (option == "--json") json = true;
                     else force = true;
                 }
-                else if (option is "--file" or "--env-file" or "--project-directory" or "--service" or "--version" or "--variant")
+                else if (option is "--file" or "--env-file" or "--project-directory" or "--service" or "--version" or "--variant" or "--platform")
                 {
                     if (++i == args.Length || option is not ("--file" or "--env-file") && !seen.Add(option)) return Invalid(error);
                     switch (option)
@@ -44,6 +44,7 @@ public static class ScopedBackendCli
                         case "--service": service = args[i]; break;
                         case "--version": version = args[i]; break;
                         case "--variant": variant = args[i]; break;
+                        case "--platform": platform = args[i]; break;
                     }
                 }
                 else if (action is "protect" or "unprotect" or "remove" && installation is null && Guid.TryParseExact(args[i], "D", out var id) && id != Guid.Empty)
@@ -51,7 +52,8 @@ public static class ScopedBackendCli
                 else return Invalid(error);
             }
             if (global && (files.Count != 0 || env.Count != 0 || projectDirectory is not null) || !global && service is not null ||
-                force && action != "download" || (version is not null || variant is not null) && action != "download" ||
+                force && action != "download" || (version is not null || variant is not null || platform is not null) && action != "download" ||
+                platform is not null && !BackendCatalog.KnownPlatform(platform) ||
                 action is "protect" or "unprotect" or "remove" && installation is null || service is not null && action != "show") return Invalid(error);
             BackendIntent? intent = action == "download" ? new(version, variant) : null;
             intent?.Validate(); // Reject before creating a home or scope.
@@ -126,7 +128,7 @@ public static class ScopedBackendCli
             try
             {
                 var prepared = backends.DownloadAsync(intent!, (inspect ?? HardwareProbe.Inspect)(), transport ?? official!,
-                    force: force, warning: message => error.WriteLine(message), cancellation: stopped.Token).GetAwaiter().GetResult();
+                    force: force, warning: message => error.WriteLine(message), cancellation: stopped.Token, platform: platform).GetAwaiter().GetResult();
                 if (json) output.WriteLine(new JsonObject { ["resource-id"] = prepared.ResourceId, ["installation-id"] = prepared.InstallationId,
                     ["build"] = prepared.Build, ["variant"] = prepared.Variant, ["ownership"] = prepared.Ownership }.ToJsonString());
                 else output.WriteLine(Messages.BackendReady(prepared.Variant, prepared.Build, prepared.InstallationId));

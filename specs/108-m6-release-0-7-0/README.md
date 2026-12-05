@@ -20,3 +20,4 @@ Cierre de la 0.7.0 de [M6](../../docs/milestones/M6-multiplataforma.md).
 - [ ] README con el anuncio acordado e instalación por tarball.
 - [ ] Guía de usuario actualizada.
 - [ ] Suite completa, publicación AOT y prueba de humo.
+- [ ] Verificar lo heredado de [105](../105-m6-catalogo-y-compatibilidad/README.md): suite completa en Windows (CI) y `ScopedBackend` con `--force`, `--platform` y la advertencia al usar una instalación de otra plataforma; sin ese resultado no se publica.

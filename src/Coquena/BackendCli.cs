@@ -42,7 +42,7 @@ public static class BackendCli
                 output.WriteLine(Messages.ProbeLocalOnly);
                 return 0;
             }
-            if (hardware.Platform != "win-x64")
+            if (!BackendCatalog.KnownPlatform(hardware.Platform))
                 throw new BackendException("unsupported-platform", Messages.BackendUnsupportedPlatform);
             TryRemote(args, out var family, out var release);
             if (source is null)
@@ -131,7 +131,7 @@ public static class BackendCli
                 return 0;
             }
             var hardware = (inspect ?? HardwareProbe.Inspect)();
-            if (hardware.Platform != "win-x64") throw new DownloadException("unsupported-platform", Messages.DisplayNativeWinXRequired.ToString());
+            if (!BackendCatalog.KnownPlatform(hardware.Platform)) throw new DownloadException("unsupported-platform", Messages.DisplayNativeWinXRequired.ToString());
             TryRemote(remote, out var family, out var release);
             using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(20) };
             source ??= new(client);

@@ -3,7 +3,7 @@ namespace Coquena;
 public static partial class Messages
 {
     public static readonly Text DisplayDriverSupportsCuda = new("Driver supports CUDA: {0}.{1}");
-    public static readonly Text DisplayNativeWinXRequired = new("Native win-x64 required.");
+    public static readonly Text DisplayNativeWinXRequired = new("Unsupported platform: Windows, Linux or macOS on x64 or arm64 required.");
     public static readonly Text DisplayLocalObservationsUpdatedO = new("Local observations updated: {0:O}");
     public static readonly Text DisplayIntegrityO = new("{0} | integrity {1} | {2:O}");
     public static readonly Text DisplayExternalResourceRegisteredD = new("External resource registered: {0:D} | {1}");

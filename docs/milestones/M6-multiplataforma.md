@@ -52,8 +52,6 @@ Un commit por tarjeta:
 
 ## Decisiones abiertas
 
-- Nombre de la familia del backend de macOS (`metal` o `cpu`): se resuelve con la
-  evidencia de los artefactos al definir el catálogo.
 - Portabilidad de recetas y lock entre plataformas: si una familia como `vulkan`
   se resuelve al artefacto de cada plataforma y si el lock debe registrar la
   plataforma de quien lo generó. Requiere revisar el contenido actual del lock.

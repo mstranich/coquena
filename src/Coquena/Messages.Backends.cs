@@ -8,7 +8,7 @@ public static partial class Messages
     public static readonly Text ProbeCuda = new("CUDA: {0} — {1}");
     public static readonly Text ProbeCudaDevice = new("CUDA device: {0}, SM {1}.{2}");
     public static readonly Text ProbeVulkan = new("Vulkan: {0} — {1}");
-    public static readonly Text BackendUnsupportedPlatform = new("This path is limited to native Windows x64.");
+    public static readonly Text BackendUnsupportedPlatform = new("Unsupported platform: Windows, Linux or macOS on x64 or arm64 required.");
     public static readonly Text BackendRemoteOrigin = new("Official origin ggml-org/llama.cpp; filter: {0}, {1}.");
     public static readonly Text Automatic = new("automatic");
     public static readonly Text BackendArtifact = new("Artifact: {0} ({1})");

@@ -50,7 +50,7 @@ public sealed partial class BackendInstaller(Home home, LocalStore? storage = nu
         cancellation.ThrowIfCancellationRequested();
         var record = new BackendRecord(Guid.NewGuid(), build, version,
             repository == "ggml-org/llama.cpp" ? "ggml" : repository, repository, family,
-            family.Split('@')[0], "win-x64", path, Name: name, Ownership: "external");
+            family.Split('@')[0], HardwareProbe.HostPlatform, path, Name: name, Ownership: "external");
         return store.Exclusive(() =>
         {
             cancellation.ThrowIfCancellationRequested();
@@ -75,7 +75,7 @@ public sealed partial class BackendInstaller(Home home, LocalStore? storage = nu
 
     internal OperationDocument CreateLocked(BackendCandidate candidate, string requestedRelease, BackendUpdateObservation? upgrade = null)
     {
-        if (!candidate.Complete || candidate.Platform != "win-x64" || candidate.Artifacts.Length == 0 ||
+        if (!candidate.Complete || !BackendCatalog.KnownPlatform(candidate.Platform) || candidate.Artifacts.Length == 0 ||
             !BackendCatalog.ValidFamily(candidate.Variant)) Fail("invalid-selection");
         _ = BackendCatalog.BuildNumber(candidate.Release);
         if (requestedRelease != "latest" && requestedRelease != candidate.Release) Fail("invalid-selection");
@@ -85,7 +85,7 @@ public sealed partial class BackendInstaller(Home home, LocalStore? storage = nu
         if (matches.Length > 1) Fail("ambiguous-installation");
         var previous = matches.SingleOrDefault();
         if (previous is not null) NotInUse(previous.Id);
-        var latest = Current(records, candidate.Variant);
+        var latest = Current(records, candidate.Variant, candidate.Platform);
         var id = Guid.NewGuid();
         var backend = previous?.Id ?? Guid.NewGuid();
         var slot = $"backends/{backend:D}/{id:D}";
@@ -100,10 +100,10 @@ public sealed partial class BackendInstaller(Home home, LocalStore? storage = nu
         return Downloads.CreateLocked(operation);
     }
 
-    private static BackendRecord? Current(BackendRecord[] records, string variant)
+    private static BackendRecord? Current(BackendRecord[] records, string variant, string? platform = null)
     {
-        var matches = records.Where(b => b.Ownership == "managed" && b.Origin == "ggml" && b.Variant == variant &&
-            b.Platform == "win-x64" && b.TracksLatest).ToArray();
+        var tracked = records.Where(b => b.Ownership == "managed" && b.Origin == "ggml" && b.Variant == variant && b.TracksLatest);
+        var matches = platform is null ? BackendCatalog.PreferNative(tracked, b => b.Platform) : tracked.Where(b => b.Platform == platform).ToArray();
         if (matches.Length > 1) Fail("ambiguous-latest");
         return matches.SingleOrDefault();
     }
@@ -143,7 +143,8 @@ public sealed partial class BackendInstaller(Home home, LocalStore? storage = nu
         {
             _ = BackendCatalog.BuildNumber(parts[1]);
             var matches = records.Where(b => b.Ownership == "managed" && b.Origin == "ggml" && b.Variant == parts[0] &&
-                b.Build == parts[1] && b.Platform == "win-x64").ToArray();
+                b.Build == parts[1]).ToArray();
+            matches = BackendCatalog.PreferNative(matches, b => b.Platform);
             if (matches.Length > 1) Fail("ambiguous-selector");
             record = matches.SingleOrDefault();
         }
@@ -243,7 +244,7 @@ public sealed partial class BackendInstaller(Home home, LocalStore? storage = nu
                         if (!alreadyPublished)
                         {
                             if (previous != plan.Previous) Fail("stale-install-plan");
-                            if (plan.RequestedRelease == "latest" && Current(catalog.Backends, selection.Variant) != plan.PreviousLatest)
+                            if (plan.RequestedRelease == "latest" && Current(catalog.Backends, selection.Variant, selection.Platform) != plan.PreviousLatest)
                                 Fail("stale-latest-plan");
                             if (plan.Upgrade is { } expected) BackendUpgrader.CheckObservation(store, expected);
                             if (previous is not null) NotInUse(previous.Id);

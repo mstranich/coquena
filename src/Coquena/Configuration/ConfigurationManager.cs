@@ -30,8 +30,8 @@ public sealed class ConfigurationManager(Home home, LocalStore? storage = null)
         var selection = Config().DefaultBackend;
         if (selection is null) return null;
         var backends = store.Read(DocumentKind.Backends, Json.BackendsDocument, ContractValidation.Backends)?.Backends ?? [];
-        var matches = backends.Where(b => selection.Kind == "fixed" ? b.Id == selection.BackendId :
-            b.Origin == selection.Origin && b.Variant == selection.Variant && b.TracksLatest && b.Platform == "win-x64").ToArray();
+        var matches = Coquena.Backends.BackendCatalog.PreferNative(backends.Where(b => selection.Kind == "fixed" ? b.Id == selection.BackendId :
+            b.Origin == selection.Origin && b.Variant == selection.Variant && b.TracksLatest), b => b.Platform);
         if (matches.Length > 1) throw new ConfigurationException(Messages.DefaultBackendAmbiguous);
         return matches.SingleOrDefault();
     }

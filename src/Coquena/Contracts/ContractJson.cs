@@ -87,7 +87,7 @@ public static class ContractValidation
         foreach (var update in value.Updates!)
         {
             Require(update is not null, Messages.ValidationNullObservation.ToString());
-            Require(update!.Origin == "ggml" && update.Platform == "win-x64" &&
+            Require(update!.Origin == "ggml" && Coquena.Backends.BackendCatalog.KnownPlatform(update.Platform) &&
                 update.Variant is not null && Coquena.Backends.BackendCatalog.ValidFamily(update.Variant), Messages.ValidationInvalidOfficialFilter.ToString());
             Require(filters.Add($"{update.Origin}/{update.Variant}/{update.Platform}"), Messages.ValidationDuplicateTracking.ToString());
             Id(update.BackendId); OfficialBuild(update.InstalledBuild);
