@@ -265,10 +265,16 @@ advierte qué entradas pueden verse afectadas y permite aplicar inmediatamente
 aceptando el riesgo o cancelar. Si el router está ocioso, aplica directamente. Si no puede consultar el router o comprobar su actividad, informa el fallo y detiene la publicación. La aceptación se solicita antes de publicar
 el INI y pedir recarga; cancelar conserva la composición publicada.
 
-Up/down y apply/withdraw requieren interacción, mediante CLI o una decisión
-equivalente en la interfaz visual. Sin interacción disponible se rechaza la
-publicación antes de mutar el INI o solicitar recarga. No hay aceptación implícita
-por `-d`, `--start-service` o por el modo de inicio del servicio.
+Up/down y apply/withdraw (así como la publicación activa desde import) pueden
+ejecutarse sin terminal interactiva cuando no requieren confirmación del usuario
+(por ejemplo, router ocioso y servicio ya iniciado o `--start-service` en up).
+Sólo se rechazan con `interaction-required` en el momento en que efectivamente
+necesitan una decisión del usuario —peticiones activas en el router, inicio de
+un servicio detenido sin `--start-service`, composición de servicio detenido que
+requiere confirmación o ambigüedad al resolver recursos—, antes de mutar el INI o
+solicitar recarga, informando qué operación requería confirmación. No hay
+aceptación implícita de interrupción por `-d`, `--start-service` o por el modo
+de inicio del servicio.
 
 La consulta de actividad es una instantánea: no reserva inactividad ni impide que
 entre una petición después. La confirmación permite continuar con ese riesgo;

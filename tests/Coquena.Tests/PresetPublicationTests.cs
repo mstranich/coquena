@@ -342,8 +342,12 @@ internal static class PresetPublicationTests
         Check(router.Reloads == reloads, "identical contribution does not reload or warmup");
         try { await Publish(manager, a.Recipe, [Preset("coding/cancel")], confirm: _ => false); throw new Exception("expected cancellation"); }
         catch (OperationCanceledException) { Check(router.Reloads == reloads && !File.ReadAllText(manager.IniPath).Contains("cancel"), "cancel happens before INI mutation"); }
+        router.Activity = "coding/other: 1 active request";
         try { await Publish(manager, a.Recipe, [], interactive: false); throw new Exception("expected interaction requirement"); }
-        catch (StorageException e) when (e.Code == "interaction-required") { Check(router.Reloads == reloads, "headless publication has no mutation"); }
+        catch (StorageException e) when (e.Code == "interaction-required") { Check(router.Reloads == reloads, "headless publication with activity has no mutation"); }
+        router.Activity = null;
+        Check((await Publish(manager, a.Recipe, [Preset("coding/other")], interactive: false)).Confirmed && router.Reloads == reloads, "headless idle publication succeeds");
+        router.Activity = "Actividad de prueba.";
         try { await Publish(manager, a.Recipe, [Preset("news/summary")]); throw new Exception("expected collision"); }
         catch (StorageException e) when (e.Code == "preset-name-conflict") { Check(router.Reloads == reloads, "collision preserves other ownership"); }
         router.LoseResponse = true;
@@ -497,7 +501,15 @@ internal static class PresetPublicationTests
         using var cliOutput = new StringWriter(); using var cliError = new StringWriter();
         Check(Cli.Run(["up", "-d"], cliOutput, cliError) == 2 && Cli.Run(["preset", "apply"], cliOutput, cliError) == 2, "publication syntax rejects detached and missing selector");
         if (Console.IsInputRedirected)
-            Check(Cli.Run(["up", "--base", a.Store.Context.Base], cliOutput, cliError) == 3, "actual CLI refuses publication without available interaction");
+        {
+            var priorHeadlessHome = Environment.GetEnvironmentVariable("COQUENA_HOME");
+            var headlessHome = Path.Combine(root, "headless-home"); Environment.SetEnvironmentVariable("COQUENA_HOME", headlessHome);
+            try
+            {
+                Check(Cli.Run(["up", "--base", a.Store.Context.Base], cliOutput, cliError) == 3, "actual CLI refuses publication when confirmation is needed without interaction");
+            }
+            finally { Environment.SetEnvironmentVariable("COQUENA_HOME", priorHeadlessHome); }
+        }
         var invalidFolder = Path.Combine(root, "invalid-recipe"); Directory.CreateDirectory(invalidFolder);
         File.WriteAllText(Path.Combine(invalidFolder, "coquena.yaml"), "presets:\n  p:\n    args:\n      model: model://absent\n");
         var priorHome = Environment.GetEnvironmentVariable("COQUENA_HOME");
@@ -582,7 +594,8 @@ internal static class PresetPublicationTests
             TransformObservation?.Invoke(observed);
             return Task.FromResult(observed);
         }
-        public Task<string?> ActivityAsync(string[] names, CancellationToken cancellation) => Task.FromResult<string?>("Actividad de prueba.");
+        public string? Activity = "Actividad de prueba.";
+        public Task<string?> ActivityAsync(string[] names, CancellationToken cancellation) => Task.FromResult(Activity);
         public Task<bool> ReloadAsync(CancellationToken cancellation)
         {
             Reloads++;

@@ -435,9 +435,11 @@ param list|show|define|set|unset|remove|reset
 `-d` sólo pertenece a service start/restart; stop no inicia otro proceso. Omitir
 verbo en familias mutantes muestra ayuda y no realiza cambios.
 `--start-service` autoriza iniciar el destino detenido sin una pregunta adicional
-de inicio. Up sigue siendo interactivo para publicar; el flag no acepta riesgos
-de interrupción. Up/down y apply/withdraw sin interacción disponible se rechazan
-antes de publicar o retirar entradas, según [servidores](servidores.md#plazos-y-control).
+de inicio. El flag no acepta riesgos de interrupción. Up/down y apply/withdraw
+sin interacción disponible sólo se rechazan en el punto en que efectivamente
+requieren confirmación (peticiones activas, inicio sin `--start-service` o
+resolución ambigua), antes de mutar el INI o solicitar recarga, según
+[servidores](servidores.md#plazos-y-control).
 Import nunca inicia, aun con force.
 
 Las categorías de import son `service,presets,model,params`, sin repetidos ni vacíos.

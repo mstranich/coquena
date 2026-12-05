@@ -46,7 +46,6 @@ public sealed class PresetPublication(ScopeStore consumer, ScopeStore target, st
         IPresetRouter? router, Action? validate = null, CancellationToken cancellation = default, Action<PublicationStage>? fault = null,
         long? expectedConsumerRevision = null, bool skipWarmup = false, bool resumeWarmup = false)
     {
-        if (!interactive) throw new StorageException("interaction-required", Messages.ServerPublicationRequiresInteraction.ToString());
         using var lifecycle = new ScopedServiceProcess(target).Lease(serviceId);
         var own = consumer.Read(); var remote = Same ? own : target.Read();
         if (expectedConsumerRevision is long revision && own.Revision != revision)
@@ -96,7 +95,11 @@ public sealed class PresetPublication(ScopeStore consumer, ScopeStore target, st
                     var pendingWarmup = presets.Where(p => p.Warmup && observed.SingleOrDefault(o => o!["id"]!.GetValue<string>() == p.Name)?["status"]?["value"]?.GetValue<string>() != "loaded").ToArray();
                     if (pendingWarmup.Length != 0)
                     {
-                        if (await router.ActivityAsync(pendingWarmup.Select(p => p.Name).ToArray(), cancellation) is string activity && !confirm(activity)) throw new OperationCanceledException();
+                        if (await router.ActivityAsync(pendingWarmup.Select(p => p.Name).ToArray(), cancellation) is string activity)
+                        {
+                            if (!interactive) throw new StorageException("interaction-required", activity);
+                            if (!confirm(activity)) throw new OperationCanceledException();
+                        }
                         var failed = new List<string>();
                         foreach (var preset in pendingWarmup)
                             if (!await router.WarmupAsync(preset.Name, cancellation)) failed.Add(preset.Name);
@@ -116,9 +119,18 @@ public sealed class PresetPublication(ScopeStore consumer, ScopeStore target, st
             }
             catch (Exception error) when (error is HttpRequestException || error is OperationCanceledException && !cancellation.IsCancellationRequested) { throw new StorageException("router-unreachable", Messages.ServerCouldNotQueryServerCatalog.ToString()); }
             var activity = await router.ActivityAsync(affected, cancellation);
-            if (activity is not null && !confirm(activity)) throw new OperationCanceledException(Messages.ServerPublicationCancelled.ToString());
+            if (activity is not null)
+            {
+                if (!interactive) throw new StorageException("interaction-required", activity);
+                if (!confirm(activity)) throw new OperationCanceledException(Messages.ServerPublicationCancelled.ToString());
+            }
         }
-        else if (!confirm(Messages.ServerStoppedCompositionChanged.ToString())) throw new OperationCanceledException();
+        else
+        {
+            var stoppedMessage = Messages.ServerStoppedCompositionChanged.ToString();
+            if (!interactive) throw new StorageException("interaction-required", stoppedMessage);
+            if (!confirm(stoppedMessage)) throw new OperationCanceledException();
+        }
         cancellation.ThrowIfCancellationRequested();
         validate?.Invoke();
         var operation = new JsonObject { ["operation-id"] = ProjectDocuments.Id(), ["consumer-id"] = owner,

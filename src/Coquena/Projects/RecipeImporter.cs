@@ -188,7 +188,6 @@ public sealed class RecipeImporter(ScopeContext context)
         var knownService = new RecipeRegistry(store).Services().Any(s => s.ServiceId == serviceId);
         if (selectedOperation is not null && !knownService) throw new StorageException("import-publication-conflict", Messages.ProjectPendingTargetUnregistered.ToString());
         var live = pending.Count != 0 && knownService && (running?.Invoke(serviceId!) ?? new ScopedServiceProcess(store).Reconcile(serviceId!));
-        if (live && !interactive) throw new StorageException("interaction-required", Messages.ProjectImportPresetsInteractiveRequired.ToString());
         var selectedRouter = live ? router?.Invoke(serviceId!) : null;
         var activePath = serviceId is null ? null : store.RuntimeDocumentPath(serviceId, "active");
         var expectedInstance = live ? store.Read().Documents.GetValueOrDefault(activePath!)?["data"]?["instance-id"]?.GetValue<string>() : null;

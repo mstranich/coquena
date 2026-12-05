@@ -103,8 +103,11 @@ internal static class RecipeImportIntegrationTests
         registry.SetDefaultService(service.ServiceId);
         var allBefore = store.Read().Documents["local/recipes.json"]["data"]!.ToJsonString();
         File.WriteAllText(sourcePath, File.ReadAllText(sourcePath).Replace("8192", "16384"));
-        try { await importer.ImportAsync(new(sourceDir), provider, select: "presets", replace: ["preset:resumen"], environment: environment, running: _ => true); throw new Exception("Expected interaction requirement"); }
-        catch (StorageException e) { Check(e.Code == "interaction-required" && store.Read().Documents["local/recipes.json"]["data"]!.ToJsonString() == allBefore, "headless active publication rejects before intention changes"); }
+        fakeRouter.Activity = "resumen: 1 active request";
+        try { await importer.ImportAsync(new(sourceDir), provider, select: "presets", replace: ["preset:resumen"], environment: environment, running: _ => true, router: _ => fakeRouter); throw new Exception("Expected interaction requirement"); }
+        catch (StorageException e) { Check(e.Code == "interaction-required" && !File.ReadAllText(iniPath).Contains("16384"), "headless active publication with activity rejects before INI mutation"); }
+        fakeRouter.Activity = null;
+        Check((await importer.ImportAsync(new(sourceDir), provider, select: "presets", replace: ["preset:resumen"], environment: environment, running: _ => true, router: _ => fakeRouter)).Confirmed, "headless active publication with idle router succeeds");
         Check(receipt["recipe-id"]!.GetValue<string>() == consumerId, "owner remains stable across replacement");
         File.AppendAllText(context.PathFor("recipe.yaml"), "# editor change\n");
         registry.SetDefaultService(service.ServiceId);
@@ -406,7 +409,8 @@ internal static class RecipeImportIntegrationTests
     {
         public JsonArray Catalog = []; public int Reloads, Warmups; public bool LoseResponse, FailWarmup, LoseRestorationResponse;
         public Task<JsonArray> ObserveAsync(CancellationToken cancellation) => Task.FromResult(Catalog.DeepClone().AsArray());
-        public Task<string?> ActivityAsync(string[] names, CancellationToken cancellation) => Task.FromResult<string?>("Actividad de prueba.");
+        public string? Activity = "Actividad de prueba.";
+        public Task<string?> ActivityAsync(string[] names, CancellationToken cancellation) => Task.FromResult(Activity);
         public Task<bool> ReloadAsync(CancellationToken cancellation)
         {
             Reloads++; Catalog = []; JsonObject? current = null;

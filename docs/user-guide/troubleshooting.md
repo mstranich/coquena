@@ -41,10 +41,13 @@ later with `coquena download resume <download-id>`.
 Error: interaction-required. Up/down and apply/withdraw require interaction.
 ```
 
-`up`, `down`, `apply`, and `withdraw` may need your confirmation, so they must run
-in an interactive terminal. They exit with this error in scripts, CI jobs, or when
-input is redirected. `--start-service` only authorizes starting the service; it does
-not remove this requirement.
+`up`, `down`, `apply`, and `withdraw` can run without an interactive terminal when
+no confirmation is needed (for example, an idle router and a service that is
+already running or started with `--start-service`). They fail with
+`interaction-required` only at the point where a decision is actually needed
+(active requests on the router, a stopped service without `--start-service`, or
+ambiguous resource resolution). `--start-service` only authorizes starting the
+service; it does not accept interrupting active requests.
 
 ## A request returns "model not found"
 

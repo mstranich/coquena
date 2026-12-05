@@ -127,7 +127,6 @@ public static class PublicationCli
         if (action is not ("up" or "down" or "apply" or "withdraw") ||
             (action is "up" or "down" ? positional.Count != 1 : positional.Count != 2) || start && action != "up")
             throw new ArgumentException(Messages.PublicationInvalidSyntax);
-        if (!interaction.Available) throw new StorageException("interaction-required", Messages.PublicationNeedsInteraction);
         var withdrawing = action is "down" or "withdraw";
         var selection = new RecipeSelection(Environment.CurrentDirectory, files, basePath, env);
         var context = ScopeContext.Project(selection.Files[0], selection.Base); var store = new ScopeStore(context);
@@ -261,14 +260,21 @@ public static class PublicationCli
             throw new StorageException("publication-conflict", Messages.PublicationTargetIdentityChanged);
         var lifecycle = new ScopedServiceProcess(targetStore, output, error);
         var manager = new PresetPublication(store, targetStore, service.ServiceId);
-        bool Confirm(string diagnostic) { using (steps.Hold()) return interaction.Confirm(diagnostic, service.Name + " (" + Messages.GlobalOrProject(targetContext.IsGlobal) + ")"); }
+        bool Confirm(string diagnostic)
+        {
+            var destination = service.Name + " (" + Messages.GlobalOrProject(targetContext.IsGlobal) + ")";
+            if (!interaction.Available) throw new StorageException("interaction-required", Messages.PublicationDestination.Format(destination, diagnostic));
+            using (steps.Hold()) return interaction.Confirm(diagnostic, destination);
+        }
         var running = lifecycle.Reconcile(service.ServiceId);
         if (!running && !withdrawing)
         {
             if (action != "up") throw new StorageException("service-stopped", Messages.PublicationTargetStopped);
             if (!start)
             {
-                bool allowed; using (steps.Hold()) allowed = interaction.StartService(Messages.PublicationStartToPublish.Format(service.Name, Messages.GlobalOrProject(targetContext.IsGlobal)));
+                var prompt = Messages.PublicationStartToPublish.Format(service.Name, Messages.GlobalOrProject(targetContext.IsGlobal));
+                if (!interaction.Available) throw new StorageException("interaction-required", prompt);
+                bool allowed; using (steps.Hold()) allowed = interaction.StartService(prompt);
                 if (!allowed)
                     throw new StorageException("service-stopped", Messages.PublicationStartNotAllowed);
             }
