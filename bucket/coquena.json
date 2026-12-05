@@ -1,12 +1,12 @@
 {
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Manage, watch and tune local LLM servers from a CLI and a terminal interface.",
   "homepage": "https://github.com/mstranich/coquena",
   "license": "MIT",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/mstranich/coquena/releases/download/v0.6.0/coquena-0.6.0-win-x64.zip",
-      "hash": "46836cd56ad844d7c2a91b89e6ab796765bf270431d7a9e65e382ae5b0d19d64"
+      "url": "https://github.com/mstranich/coquena/releases/download/v0.6.1/coquena-0.6.1-win-x64.zip",
+      "hash": "bdf976b01744140821194eb3ec49f30ecc08cd7b0767456d9b2ee4a2f1091d5c"
     }
   },
   "bin": "coquena.exe",
