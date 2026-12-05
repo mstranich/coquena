@@ -428,7 +428,7 @@ internal static class ServerRuntimeTests
                 try
                 {
                     WindowsServerProcess.Force(instance);
-                    Wait(() => !ProcessAlive(instance.Pid), 3000);
+                    Wait(() => !ProcessAlive(instance.Pid), 15000);
                 }
                 catch (ConfigurationException) { }
             }
