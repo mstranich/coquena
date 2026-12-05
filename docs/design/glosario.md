@@ -7,6 +7,7 @@
 | Instancia | Proceso en ejecución de un servicio; máximo uno por identidad de servicio. |
 | Home | Preferencias, registro y ámbito global importado; no almacén obligatorio para proyectos. |
 | Backend | Ejecutable/runtime, versión, variante y artefactos necesarios para servir. |
+| Plataforma | Sistema operativo y arquitectura de un equipo o artefacto, como `linux-x64`; distinta del sistema donde se compiló el artefacto. |
 | Modelo | Unidad de pesos principal, posiblemente dividida en shards. |
 | Companion | Recurso auxiliar independiente, como proyector o modelo de especulación. |
 | Preset | Definición nombrada de modelo, companions y argumentos; puede publicarse como entrada del router. |

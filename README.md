@@ -117,6 +117,72 @@ continues from here.
   what the application does and how it should behave, including planned features.
 - [Build from source](https://mstranich.github.io/coquena/getting-started/#build-from-source).
 
+## Contributing
+
+Contributions and hardware reports are welcome. Read [AGENTS.md](AGENTS.md) for
+the working rules, [the design documentation](docs/design/README.md) for the
+functional rules, and [the roadmap](docs/milestones/README.md) for the current scope.
+
+### Development tools
+
+| Tool | Used for |
+| --- | --- |
+| .NET SDK, exact version from [global.json](global.json) | Build, tests, and Native AOT publishing |
+| C/C++ toolchain: Visual Studio Build Tools with C++ and a Windows SDK on Windows; `clang`, `lld`, and `zlib` on Linux | Native AOT linking |
+| Node.js, through [fnm](https://github.com/Schniz/fnm) | The [LeanSpec](https://github.com/codervisor/lean-spec) CLI (`lean-spec`) for the cards in `specs/` |
+| Optional: [uv](https://docs.astral.sh/uv/) and Java 21 or later, through [SDKMAN!](https://sdkman.io) | Building the documentation site locally and checking its PlantUML diagrams; GitHub Actions publishes the site |
+
+On Arch-based Linux distributions, for example, run this from the repository root
+so the .NET installer reads `global.json`:
+
+```bash
+sudo pacman -S --needed clang lld zlib fnm
+curl -fsSL https://dot.net/v1/dotnet-install.sh | bash -s -- --jsonfile global.json --install-dir ~/.dotnet
+```
+
+Then add the tools to your shell. For zsh (use `~/.bashrc` for bash):
+
+```bash
+cat >> ~/.zshrc <<'RC'
+eval "$(fnm env --use-on-cd --shell zsh)"
+export DOTNET_ROOT="$HOME/.dotnet"
+export PATH="$DOTNET_ROOT:$DOTNET_ROOT/tools:$PATH"
+RC
+source ~/.zshrc
+fnm install --lts && fnm default lts-latest
+npm install -g lean-spec
+```
+
+For fish, put the equivalent lines in `~/.config/fish/conf.d/dev-tools.fish`:
+
+```fish
+fnm env --use-on-cd --shell fish | source
+set -gx DOTNET_ROOT $HOME/.dotnet
+fish_add_path -g $HOME/.dotnet $HOME/.dotnet/tools
+```
+
+Other distributions need their own package names.
+
+To build the documentation site locally, also install uv and Java:
+
+```bash
+sudo pacman -S --needed uv
+curl -s "https://get.sdkman.io" | bash   # then open a new terminal
+sdk install java 21-tem
+uv run docs-site/build.py && uvx zensical@0.0.73 build --clean --strict
+```
+
+### Build and test
+
+```bash
+dotnet build Coquena.slnx
+dotnet run --project tests/Coquena.Tests                     # full suite, in parallel
+dotnet run --project tests/Coquena.Tests -- --list           # list suites
+dotnet run --project tests/Coquena.Tests -- --only <suites>  # selected suites
+dotnet publish src/Coquena -c Release -r linux-x64 -o out    # Native AOT (win-x64, osx-arm64…)
+lean-spec board                                              # cards and status
+```
+
 ## Authorship and license
 
 Coquena was conceived and designed by **Maximiliano Stranich**.

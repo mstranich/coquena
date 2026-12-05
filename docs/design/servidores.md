@@ -87,12 +87,23 @@ de intención. No sustituir familia automáticamente. Externo ausente exige inte
 Hardware incompatible produce diagnóstico, sin modificar YAML/lock ni bloqueo
 persistente de integridad. Registrar combinación intentada, no éxito.
 
-La preparación se detiene cuando el sondeo detecta incompatibilidad. `--force`
-autoriza intentar la preparación conservando la advertencia y la variante elegida;
-no acredita ejecución ni omite controles de integridad, archivos requeridos o
-plataforma soportada. La autorización se da por invocación, también al reanudar.
-Evidencia insuficiente se informa como compatibilidad desconocida y permite
-continuar con advertencia; no se convierte en incompatibilidad comprobada.
+### Plataforma y compatibilidad
+
+La plataforma es sistema operativo y arquitectura (por ejemplo `linux-x64`). El
+sistema donde se compiló un artefacto oficial, como `ubuntu`, es procedencia: el
+artefacto es candidato en cualquier equipo de su plataforma y la compatibilidad
+con la distribución se informa como desconocida.
+
+Un backend de otra plataforma se rechaza. `--force` autoriza, por invocación y
+también al reanudar, descargarlo, verificarlo y prepararlo igualmente. La
+instalación queda registrada como de otra plataforma: puede lanzarse, cada
+inicio lo advierte y, si el sistema rechaza el ejecutable, se informa ese fallo
+sin dejar un estado ambiguo. `--force` no omite integridad ni archivos requeridos
+y no sustituye la variante elegida.
+
+Una incompatibilidad de hardware detectada por el sondeo no detiene la preparación
+ni el inicio: se advierte y, cuando la evidencia lo permite, se sugiere una
+alternativa. Evidencia insuficiente se informa como compatibilidad desconocida.
 El sondeo básico contrasta plataforma, driver y capacidades conocidas de los
 dispositivos; no demuestra cobertura de arquitecturas del binario ni inferencia.
 
