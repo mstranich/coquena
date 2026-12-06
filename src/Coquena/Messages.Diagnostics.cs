@@ -3,6 +3,7 @@ namespace Coquena;
 public static partial class Messages
 {
     public static readonly Text DiagnosticsOperatingSystemOrArchitectureDiffersFromThe = new("Operating system or architecture differs from the native platform.");
+    public static readonly Text ServerLaunchNotAvailableOnThisSystem = new("Starting a server is not available on this system yet; the backend is installed and can be run by hand.");
     public static readonly Text DiagnosticsAppleSiliconIncludesMetal = new("Apple Silicon; the official build uses Metal.");
     public static readonly Text DiagnosticsCoquenaCannotCheckThisFamily = new("Coquena cannot check {0} support on this machine yet.");
     public static readonly Text DiagnosticsNativeCPUArchitectureOfficialPortableFallback = new("Native CPU architecture; official portable fallback.");

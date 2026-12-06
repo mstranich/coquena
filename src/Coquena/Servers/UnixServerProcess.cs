@@ -25,6 +25,8 @@ internal static partial class UnixServerProcess
     internal static (int Pid, long Created, string Executable, SafeFileHandle Handle) Create(string executable, string[] arguments, string log, Guid id, string? homeRoot, bool newLog)
     {
         log = Path.GetFullPath(log); // the backend starts in its own folder: resolve against this process first
+        // pidfd and /proc are Linux interfaces: elsewhere nothing is started that could not be supervised.
+        if (!OperatingSystem.IsLinux()) throw new ConfigurationException(Messages.ServerLaunchNotAvailableOnThisSystem.ToString());
         // A new log never replaces earlier evidence, as CREATE_NEW does on Windows.
         if (newLog && File.Exists(log)) throw new ConfigurationException(Messages.ServerOpenBackendOutput.ToString());
         var start = new ProcessStartInfo("/bin/sh") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(executable) ?? "." };

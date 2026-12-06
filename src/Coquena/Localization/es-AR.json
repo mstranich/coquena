@@ -176,6 +176,7 @@
   "DiagnosticsMultipleExactRelocationsChooseWhichToFollow": "Varias reubicaciones exactas; elegir cuál seguir.",
   "DiagnosticsNVIDIADriverAPIUnavailableGPUAbsenceIs": "API del driver NVIDIA no disponible; no se afirma ausencia de GPU.",
   "DiagnosticsNVIDIADriverAndGPUCompatibleWithCUDA": "Driver de NVIDIA y GPU compatibles con CUDA {0}.{1} (comprobación básica).",
+  "ServerLaunchNotAvailableOnThisSystem": "Iniciar un servidor todavía no está disponible en este sistema; el backend queda instalado y se puede ejecutar a mano.",
   "DiagnosticsAppleSiliconIncludesMetal": "Apple Silicon; el build oficial usa Metal.",
   "DiagnosticsCoquenaCannotCheckThisFamily": "Coquena todavía no puede comprobar el soporte de {0} en este equipo.",
   "DiagnosticsNativeCPUArchitectureOfficialPortableFallback": "CPU de arquitectura nativa; fallback portable oficial.",

@@ -4,7 +4,7 @@
 |---|---|---|
 | Windows x64 | `coquena-<version>-win-x64.zip` | Or with Scoop: `scoop bucket add coquena https://github.com/mstranich/coquena` and `scoop install coquena` |
 | Linux x64 (experimental) | `coquena-<version>-linux-x64.tar.gz` | |
-| macOS Apple Silicon (experimental) | `coquena-<version>-osx-arm64.tar.gz` | Unsigned: run `xattr -d com.apple.quarantine coquena` once after extracting |
+| macOS Apple Silicon (experimental) | `coquena-<version>-osx-arm64.tar.gz` | Unsigned: run `xattr -d com.apple.quarantine coquena` once after extracting. Installs and verifies the official Metal backend; starting servers is not available yet |
 | Any, with .NET 10 | `coquena-<version>-portable.zip` | Run `dotnet coquena.dll` |
 
 Coquena is developed and tested on Windows. The Linux and macOS builds are experimental:
