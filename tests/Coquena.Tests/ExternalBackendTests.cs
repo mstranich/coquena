@@ -76,7 +76,7 @@ internal static class ExternalBackendTests
                     if (!process.WaitForExit(25000)) { process.Kill(true); throw new Exception("Native timeout"); }
                     return (process.ExitCode, stdout.GetAwaiter().GetResult(), stderr.GetAwaiter().GetResult());
                 }
-                var fixture = Path.Combine(AppContext.BaseDirectory, "Coquena.Tests.exe");
+                var fixture = Path.Combine(AppContext.BaseDirectory, TestPaths.AppHost);
                 Check(Run("backend", "register", fixture, "--name", "native", "--family", "cpu").Code == 0, "native real version probe and register");
                 Check(Run("backend", "list").Out.Contains(fixture), "native persisted listing");
                 Check(Run("backend", "use", "NATIVE").Code == 0, "native selection");

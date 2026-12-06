@@ -232,11 +232,11 @@ internal static class ScopeTransferTests
             await new ScopeTransfers(cancelContext).ControlAsync(cancelOp.Id, true);
             Check(!Directory.Exists(Destination(cancelContext, cancelOp)) && Resources(cancelContext).Count == 0, "cancel uncommitted own slot");
 
-            var cleanupContext = Context(root, "cleanup"); FileStream? locked = null; OperationDocument? cleanupOp = null;
+            var cleanupContext = Context(root, "cleanup"); IDisposable? locked = null; OperationDocument? cleanupOp = null;
             var cleanup = new ScopeTransfers(cleanupContext, stage =>
             {
                 if (stage == ScopeTransferStage.InventoryPublished)
-                    locked = new FileStream(cleanupContext.PathFor(cleanupOp!.Files[0].PartialPath), FileMode.Open, FileAccess.Read, FileShare.Read);
+                    locked = TestLock.Hold(cleanupContext.PathFor(cleanupOp!.Files[0].PartialPath), FileShare.Read);
             });
             cleanupOp = cleanup.Create(Selection(bytes));
             try { await Expect("cleanup-pending", () => cleanup.RunAsync(cleanupOp.Id, new Fixture(bytes))); }

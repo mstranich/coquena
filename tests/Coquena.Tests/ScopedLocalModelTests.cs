@@ -19,7 +19,7 @@ internal static class ScopedLocalModelTests
     { try { action(); throw new Exception("Expected " + code); } catch (ModelSourceException e) { Check(e.Code == code, code); } }
     public static async Task Run(string? product = null)
     {
-        var root = Path.GetFullPath(Path.Combine("D:/tmp", "coquena-local-" + Guid.NewGuid()));
+        var root = Path.GetFullPath(Path.Combine(TestPaths.Base, "coquena-local-" + Guid.NewGuid()));
         Directory.CreateDirectory(root);
         var file = Path.GetFullPath(Path.Combine(root, "weights.gguf"));
         using (var stream = File.Create(file))

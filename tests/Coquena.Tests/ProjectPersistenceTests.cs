@@ -90,7 +90,7 @@ internal static class ProjectPersistenceTests
             global.PublishActive(uncertainService.ServiceId, new JsonObject
             {
                 ["service-id"] = uncertainService.ServiceId, ["instance-id"] = Guid.NewGuid().ToString("D"),
-                ["process"] = new JsonObject { ["pid"] = current.Id, ["creation-time"] = current.StartTime.ToUniversalTime().ToFileTimeUtc(), ["executable"] = Environment.ProcessPath },
+                ["process"] = new JsonObject { ["pid"] = current.Id, ["creation-time"] = TestPaths.Created(current), ["executable"] = Environment.ProcessPath },
                 ["resources"] = new JsonArray(), ["snapshot"] = new JsonObject(), ["endpoint"] = new JsonObject(), ["log"] = "fixture.log", ["combination"] = "fixture"
             });
             try { new Coquena.Servers.ScopedServiceProcess(globalStore).Reconcile(uncertainService.ServiceId); throw new Exception("expected uncertain process identity"); }
@@ -107,7 +107,7 @@ internal static class ProjectPersistenceTests
         Fail(() => global.RemoveStoppedService(otherGlobalService.ServiceId), "service-in-use");
         Fail(() => global.RecordTermination(otherGlobalService.ServiceId, Guid.NewGuid().ToString("D")), "instance-conflict");
         Require(!new Coquena.Servers.ScopedServiceProcess(globalStore).Reconcile(otherGlobalService.ServiceId), "PID ausente permite reconciliar terminación");
-        var apphost = Path.Combine(AppContext.BaseDirectory, "Coquena.Tests.exe");
+        var apphost = Path.Combine(AppContext.BaseDirectory, TestPaths.AppHost);
         var childId = Guid.NewGuid();
         using (var child = Coquena.Servers.WindowsServerProcess.Create(apphost, ["--runtime-child"], Path.Combine(root, "service-child.log"), childId))
         {
@@ -151,7 +151,7 @@ internal static class ProjectPersistenceTests
         var wrongHealth = plan with { Arguments = ["--runtime-child"], LogPath = Path.Combine(root, "wrong-health.log"),
             Endpoint = new JsonObject { ["host"] = "127.0.0.1", ["port"] = vacantPort }, Timeout = TimeSpan.FromSeconds(2) };
         try { lifecycleWithHealth.StartAsync(unrelatedService.ServiceId, wrongHealth).GetAwaiter().GetResult(); throw new Exception("expected unowned listener"); }
-        catch (StorageException e) { Require(e.Code == "health-timeout" && e.Message.Contains(Messages.HealthListenerUnverified.ToString()), "salud ajena no acredita instancia"); }
+        catch (StorageException e) { Require(e.Code == "health-timeout" && e.Message.Contains(Messages.HealthListenerUnverified.ToString()), "salud ajena no acredita instancia " + e.Code + ": " + e.Message); }
         Require(!globalStore.Read().Documents.ContainsKey($"services/{unrelatedService.ServiceId}/local/last-good.json"), "salud ajena no promueve última buena");
         lifecycleWithHealth.Stop(unrelatedService.ServiceId, () => true);
         global.RemoveStoppedService(unrelatedService.ServiceId);
@@ -397,6 +397,7 @@ internal static class ProjectPersistenceTests
     }
     private static void Junction(string alias, string target)
     {
+        if (!OperatingSystem.IsWindows()) { Directory.CreateSymbolicLink(alias, target); return; }
         var start = new ProcessStartInfo("cmd.exe") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
         foreach (var arg in new[] { "/c", "mklink", "/J", alias, target }) start.ArgumentList.Add(arg);
         using var process = Process.Start(start)!;

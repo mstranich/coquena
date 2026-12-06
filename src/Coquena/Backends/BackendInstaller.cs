@@ -92,7 +92,7 @@ public sealed partial class BackendInstaller(Home home, LocalStore? storage = nu
         var location = store.Read(DocumentKind.Config, Json.ConfigDocument, ContractValidation.Config)?.BackendsDirectory;
         var artifacts = candidate.Artifacts.Select(a => new RemoteFile(a.Name, a.Size)).ToArray();
         var files = artifacts.Select((a, i) => new TransferRecord(a.Path, $"downloads/{id:D}/files/{i}.part",
-            $"{slot}/archives/{i}.zip", 0, a.Size, null, null, null, "pending")).ToArray();
+            $"{slot}/archives/{i}.{ArchiveEntries.Extension(a.Path)}", 0, a.Size, null, null, null, "pending")).ToArray();
         var operation = new OperationDocument(1, id, "backend", $"ggml/{candidate.Variant}:{candidate.Release}", null,
             new("ggml", candidate.Release, candidate.Variant.Split('@')[0], candidate.Variant, candidate.Platform, artifacts),
             files, "pending", "transfer", DateTimeOffset.UtcNow, null,
@@ -191,7 +191,7 @@ public sealed partial class BackendInstaller(Home home, LocalStore? storage = nu
                 RemoveTree(relative);
                 Directory.CreateDirectory(home.PathFor(relative));
                 await ExtractAsync(operation, relative, cancellation);
-                var servers = Directory.GetFiles(home.PathFor(relative), "llama-server.exe", SearchOption.AllDirectories);
+                var servers = Directory.GetFiles(home.PathFor(relative), BackendCatalog.ServerFile(selection.Platform), SearchOption.AllDirectories);
                 if (servers.Length != 1) Fail("server-missing-or-ambiguous");
                 var serverRelative = Path.GetRelativePath(home.PathFor(relative), servers[0]).Replace('\\', '/');
                 operation = Save(operation with { Phase = "version-probe" });
@@ -410,6 +410,7 @@ public sealed partial class BackendInstaller(Home home, LocalStore? storage = nu
                 using (var input = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read))
                 using (var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 { input.CopyTo(output); Durable.Flush(output); }
+                if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(destination, File.GetUnixFileMode(source)); // keeps the executable bit
                 if (Coquena.Configuration.BackendDirectoryManager.Hash(source) != Coquena.Configuration.BackendDirectoryManager.Hash(destination)) Fail("copy-verification-failed");
             }
             fault?.Invoke(InstallStage.AfterCopy);
@@ -462,18 +463,14 @@ public sealed partial class BackendInstaller(Home home, LocalStore? storage = nu
             var path = home.PathFor(file.PartialPath);
             if (file.State != "transferred" || new FileInfo(path).Length != file.ConfirmedBytes ||
                 file.ExpectedSize is long size && size != file.ConfirmedBytes) Fail("incomplete-archive");
-            using var archive = ZipFile.OpenRead(path);
-            foreach (var entry in archive.Entries)
+            foreach (var entry in ArchiveEntries.Read(path, file.SourcePath))
             {
                 cancellation.ThrowIfCancellationRequested();
                 if (++count > MaxEntries || entry.Length > MaxExtractedBytes - total) Fail("extraction-limit");
                 total += entry.Length;
-                // Unix symlinks and Windows reparse-point attributes are never extracted.
-                var mode = (entry.ExternalAttributes >> 16) & 0xf000;
-                if (mode is not (0 or 0x8000 or 0x4000) || (entry.ExternalAttributes & 0x400) != 0) Fail("unsafe-archive-entry");
-                var name = entry.FullName.Replace('\\', '/');
-                var directory = name.EndsWith('/');
-                if (directory) name = name[..^1];
+                if (entry.Unsafe) Fail("unsafe-archive-entry");
+                var name = entry.Name;
+                var directory = entry.IsDirectory;
                 if (directory && paths.Contains(name) && Directory.Exists(home.PathFor(area + "/" + name))) continue;
                 if (name.Equals(".coquena-owner", StringComparison.OrdinalIgnoreCase) || !paths.Add(name)) Fail("archive-collision");
                 string destination;
@@ -494,6 +491,7 @@ public sealed partial class BackendInstaller(Home home, LocalStore? storage = nu
                 }
                 if (written != entry.Length) Fail("invalid-archive-length");
                 Durable.Flush(output);
+                if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(destination, entry.Mode & (UnixFileMode)0x1ed | UnixFileMode.UserRead | UnixFileMode.UserWrite);
             }
         }
     }

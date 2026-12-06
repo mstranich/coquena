@@ -100,7 +100,7 @@ internal static class ScopedBackendTests
     }
     public static async Task Run(string? executable = null)
     {
-        var root = Path.Combine(@"D:\tmp", "coquena-048-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(TestPaths.Base, "coquena-048-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         var a = Project(Path.Combine(root, "project")); var own = Service(a);
         var fixture = new Fixture(); fixture.Add("b1", "cpu"); fixture.Add("b2", "cpu"); fixture.Add("b1", "cuda@13"); fixture.Add("b1", "vulkan");
@@ -221,7 +221,7 @@ internal static class ScopedBackendTests
             var nativeFixture = new Fixture();
             var folder = Path.GetDirectoryName(Environment.ProcessPath!)!;
             var fixtureFiles = Directory.GetFiles(folder).Where(p => Path.GetExtension(p) is ".dll" or ".json" or ".exe")
-                .Select(p => (Path.GetFileName(p) == "Coquena.Tests.exe" ? "llama-server.exe" : Path.GetFileName(p), File.ReadAllBytes(p))).ToArray();
+                .Select(p => (Path.GetFileName(p) == TestPaths.AppHost ? "llama-server.exe" : Path.GetFileName(p), File.ReadAllBytes(p))).ToArray();
             nativeFixture.Add("b1", "cpu", Archive(fixtureFiles));
             var candidate = (await nativeFixture.Resolve(hardware, "cpu", "b1", default)).Selected!;
             var id = Guid.NewGuid(); var remote = candidate.Artifacts.Select(f => new RemoteFile(f.Name, f.Size)).ToArray();

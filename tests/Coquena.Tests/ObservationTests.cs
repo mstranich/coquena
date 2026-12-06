@@ -14,7 +14,7 @@ internal static class ObservationTests
     {
         var checks = 0;
         void Check(bool condition, string message) { if (!condition) throw new Exception(message); checks++; }
-        var root = Path.Combine(OperatingSystem.IsWindows() ? "D:/tmp" : "/tmp", "coquena-observation-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(TestPaths.Base, "coquena-observation-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         var proc = Path.Combine(root, "proc"); var drm = Path.Combine(root, "drm");
         Directory.CreateDirectory(proc); Directory.CreateDirectory(Path.Combine(drm, "card0/device"));
@@ -58,7 +58,7 @@ internal static class ObservationTests
             Check(stopped.ProcessState == "stopped", "known stopped service remains visible");
             using var listener = new TcpListener(IPAddress.Loopback, 0);
             listener.Start(); var port = ((IPEndPoint)listener.LocalEndpoint).Port; listener.Stop();
-            var apphost = Path.Combine(AppContext.BaseDirectory, "Coquena.Tests.exe");
+            var apphost = Path.Combine(AppContext.BaseDirectory, TestPaths.AppHost);
             var lifecycle = new ScopedServiceProcess(store);
             var plan = new ScopedStartPlan(apphost, ["--scoped-health-child", port.ToString()], Path.Combine(root, "fixture.log"),
                 "recorded-combination", new JsonObject(), new JsonArray(), new JsonObject { ["host"] = "127.0.0.1", ["port"] = port },

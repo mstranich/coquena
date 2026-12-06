@@ -6,7 +6,7 @@ internal static class RecipeImportTests
 {
     public static void Run()
     {
-        var root = Path.Combine(@"D:\tmp", "coquena-import-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(TestPaths.Base, "coquena-import-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         var file = Path.Combine(root, "coquena.yaml");
         var yaml = """

@@ -34,9 +34,12 @@ internal static class CombinationTests
         var unicode = "{\"files\":[\"á/😀<&>.yaml\"],\"env-files\":[]}";
         Check(CombinationIdentity.Hash(["á/😀<&>.yaml"], []) == Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(unicode))),
             "unicode and HTML characters remain unescaped");
+        if (OperatingSystem.IsWindows())
+        {
         var cross = CombinationIdentity.FromSelection(new("D:/fixture/project", ["coquena.yaml", "E:/fixture/extra.yaml"]));
         Check(cross.Private && cross.Files[1] == "E:/fixture/extra.yaml", "cross-volume identity is local with normalized absolute selection");
-        var root = Path.Combine("D:/tmp", "coquena-combinations-" + Guid.NewGuid()); Directory.CreateDirectory(root);
+        }
+        var root = Path.Combine(TestPaths.Base, "coquena-combinations-" + Guid.NewGuid()); Directory.CreateDirectory(root);
         var yaml = Path.Combine(root, "coquena.yaml");
         const string content = "models:\n  a: fixture/one:Q4_0\n  b: fixture/two:Q4_0\n  unused: fixture/unused:Q4_0\npresets:\n  p:\n    args:\n      model: model://a\n      draft: model://b\n      token: ${TOKEN}\n  off:\n    enable: false\n    args:\n      model: model://unused\n";
         File.WriteAllText(yaml, content);

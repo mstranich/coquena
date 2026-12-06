@@ -34,7 +34,7 @@ internal static class ServerRemovalTests
             var endedId = Guid.NewGuid();
             var oldExecution = new InstanceDocument(1, endedId, endedServer.Id, Guid.NewGuid(), "b1", Environment.ProcessId,
                 "detached", "127.0.0.1", 18085, true, [preset.Id], [preset.ModelId!.Value], $"run/ended/{endedId:D}.ini", $"logs/ended/{endedId:D}.log",
-                Process.GetCurrentProcess().StartTime.ToFileTimeUtc() - 1, Environment.ProcessPath);
+                TestPaths.Created(Process.GetCurrentProcess()) - 1, Environment.ProcessPath);
             store.Update(DocumentKind.Instance, json.InstanceDocument, ContractValidation.Instance, _ => oldExecution, server: "ended");
             Check(Cli(home, ["ended", "remove"]) == 0, "verified ended execution does not block removal");
             manager.Create("ended");

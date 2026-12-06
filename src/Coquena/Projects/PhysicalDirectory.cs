@@ -14,6 +14,15 @@ internal static partial class PhysicalDirectory
     // disposition apply to the same opened file, never to a replaceable path.
     internal static long DeleteOwnedFile(string path, string volume, string fileId)
     {
+        if (!OperatingSystem.IsWindows())
+        {
+            var id = ReadUnix(path);
+            if (id.Volume != volume || id.FileId != fileId)
+                throw new StorageException("file-ownership-uncertain", Messages.ProjectFileIdentityDoesNotMatchItsPublication.ToString());
+            var length = new FileInfo(path).Length;
+            File.Delete(path);
+            return length;
+        }
         using var handle = Open(Path.GetFullPath(path), 0x10080, 1, 0, 3, 0, 0);
         if (handle.IsInvalid) throw new IOException(Messages.ProjectCouldNotOpenManagedFileForRemoval.ToString(), new Win32Exception(Marshal.GetLastPInvokeError()));
         if (!Information(handle, 18, out var value, 24) || value.Volume.ToString("x16") != volume ||
@@ -27,13 +36,26 @@ internal static partial class PhysicalDirectory
     }
     internal static DirectoryIdentity Read(string path)
     {
-        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException(Messages.ProjectIdentityRequiresWindows.ToString());
+        if (!OperatingSystem.IsWindows()) return ReadUnix(path);
         using var handle = Open(Path.GetFullPath(path), 0, 7, 0, 3, 0x02000000, 0);
         if (handle.IsInvalid || !Information(handle, 18, out var value, 24))
             throw new StorageException("directory-identity-unavailable", Messages.ProjectDirectoryIdentityUnverified.ToString(),
                 inner: new Win32Exception(Marshal.GetLastPInvokeError()));
         return new(value.Volume.ToString("x16"), value.Low.ToString("x16") + value.High.ToString("x16"));
     }
+
+    // st_dev and st_ino share offsets 0 and 8 in struct stat on Linux (x64, arm64) and macOS.
+    private static unsafe DirectoryIdentity ReadUnix(string path)
+    {
+        var buffer = stackalloc byte[512];
+        if (UnixStat(Path.GetFullPath(path), buffer) != 0)
+            throw new StorageException("directory-identity-unavailable", Messages.ProjectDirectoryIdentityUnverified.ToString(),
+                inner: new Win32Exception(Marshal.GetLastPInvokeError()));
+        var volume = OperatingSystem.IsMacOS() ? *(uint*)buffer : *(ulong*)buffer;
+        return new(volume.ToString("x16"), (*(ulong*)(buffer + 8)).ToString("x16") + 0UL.ToString("x16"));
+    }
+    [LibraryImport("libc", EntryPoint = "stat", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static unsafe partial int UnixStat(string path, byte* buffer);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Identity { public ulong Volume; public ulong Low; public ulong High; }

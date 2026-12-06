@@ -19,7 +19,7 @@ public interface IObservedInstance : IDisposable
 }
 public static class InstanceProbe
 {
-    public static IInstanceProbe Create() => OperatingSystem.IsWindows() ? new WindowsInstanceProbe() : new UnsupportedInstanceProbe();
+    public static IInstanceProbe Create() => OperatingSystem.IsWindows() || OperatingSystem.IsLinux() ? new WindowsInstanceProbe() : new UnsupportedInstanceProbe();
     private sealed class UnsupportedInstanceProbe : IInstanceProbe
     {
         public InstanceCheck Open(InstanceDocument identity) => new("unsupported", null,

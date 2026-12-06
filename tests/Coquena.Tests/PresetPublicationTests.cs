@@ -274,7 +274,7 @@ internal static class PresetPublicationTests
     {
         var checks = 0;
         void Check(bool condition, string detail) { if (!condition) throw new Exception(detail); checks++; }
-        var root = Path.Combine("D:/tmp", "coquena-publication-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(TestPaths.Base, "coquena-publication-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         (ScopeStore Store, RecipeIdentity Recipe) Consumer(string name)
         {

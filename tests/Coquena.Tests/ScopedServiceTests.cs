@@ -17,7 +17,7 @@ internal static class ScopedServiceTests
             if (!condition) throw new Exception(detail);
             checks++;
         }
-        var root = Path.Combine("D:/tmp", "coquena-services-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(TestPaths.Base, "coquena-services-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         var context = ScopeContext.Project(Path.Combine(root, "coquena.yaml"));
         var store = new ScopeStore(context);
@@ -42,7 +42,7 @@ internal static class ScopedServiceTests
         }
         finally { Environment.SetEnvironmentVariable("COQUENA_SHOW_SECRET", previousSecret); }
         var lifecycle = new ScopedServiceProcess(store, Console.Out);
-        var apphost = Path.Combine(AppContext.BaseDirectory, "Coquena.Tests.exe");
+        var apphost = Path.Combine(AppContext.BaseDirectory, TestPaths.AppHost);
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;

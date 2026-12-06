@@ -29,7 +29,7 @@ internal static class ServerRuntimeTests
         };
         if (behavior == "hang")
         {
-            using var child = Process.Start(new ProcessStartInfo(Path.Combine(directory, "Coquena.Tests.exe"))
+            using var child = Process.Start(new ProcessStartInfo(Path.Combine(directory, TestPaths.AppHost))
             { UseShellExecute = false, ArgumentList = { "--runtime-child" } })!;
             File.WriteAllText(Path.Combine(directory, "child.pid"), child.Id.ToString());
         }
@@ -53,7 +53,7 @@ internal static class ServerRuntimeTests
         var manager = new ServerManager(home); var runtime = new ServerRuntime(home); var checks = 0;
         var backendId = Guid.NewGuid(); var backendSlot = $"{backendId:D}/{Guid.NewGuid():D}";
         var backendDirectory = home.PathFor("custom-backends/" + backendSlot);
-        var fixtureExecutable = Path.Combine(AppContext.BaseDirectory, "Coquena.Tests.exe");
+        var fixtureExecutable = Path.Combine(AppContext.BaseDirectory, TestPaths.AppHost);
         // This suite exercises the retained M2 engine through the test apphost.
         // Scoped M3 CLI behavior is covered separately against the product.
         var product = fixtureExecutable;
@@ -64,9 +64,9 @@ internal static class ServerRuntimeTests
             // A managed apphost needs its adjacent assemblies/config. A native fixture
             // requires only its executable. No external backend or model is downloaded.
             foreach (var source in Directory.GetFiles(AppContext.BaseDirectory))
-                if (Path.GetExtension(source) is ".dll" or ".json" || Path.GetFileName(source) == "Coquena.Tests.exe")
+                if (Path.GetExtension(source) is ".dll" or ".json" || Path.GetFileName(source) == TestPaths.AppHost)
                     File.Copy(source, Path.Combine(backendDirectory, Path.GetFileName(source)), true);
-            var backend = new BackendRecord(backendId, "b11482", "fixture", "ggml", "ggml-org/llama.cpp", "cpu", "cpu", "win-x64", backendSlot + "/Coquena.Tests.exe", true, InstallationDirectory: "custom-backends");
+            var backend = new BackendRecord(backendId, "b11482", "fixture", "ggml", "ggml-org/llama.cpp", "cpu", "cpu", Coquena.Backends.HardwareProbe.HostPlatform, backendSlot + "/" + TestPaths.AppHost, true, InstallationDirectory: "custom-backends");
             store.Update(DocumentKind.Backends, json.BackendsDocument, ContractValidation.Backends, _ => new(1, [backend]));
             manager.EnsureInitial(); new Coquena.Backends.BackendInstaller(home).Use("cpu:latest");
             manager.Set(null, "port", FreePort().ToString());
@@ -90,7 +90,7 @@ internal static class ServerRuntimeTests
 
             var externalInstaller = new Coquena.Backends.BackendInstaller(home,
                 probe: (_, _) => Task.FromResult("version: 11482 (abcdef)"));
-            var external = externalInstaller.RegisterAsync(Path.Combine(backendDirectory, "Coquena.Tests.exe"), "runtime-external", "cpu").GetAwaiter().GetResult();
+            var external = externalInstaller.RegisterAsync(Path.Combine(backendDirectory, TestPaths.AppHost), "runtime-external", "cpu").GetAwaiter().GetResult();
             manager.Use(null, "runtime-external");
             var externalInstance = runtime.Start(null, true, output).Instance; live.Add(externalInstance);
             Check(externalInstance.ResourceIds.Contains(companion.Id) && File.ReadAllText(home.PathFor(externalInstance.IniPath)).Contains("mmproj = " + home.PathFor(companion.Files[0].LocalPath)), "native start persists companion identity and generated path");
@@ -137,12 +137,12 @@ internal static class ServerRuntimeTests
             var upgradeDirectory = home.PathFor($"backends/{upgradeId:D}/{upgradeSlot:D}"); Directory.CreateDirectory(upgradeDirectory);
             File.WriteAllText(Path.Combine(upgradeDirectory, ".coquena-owner"), upgradeSlot.ToString("D"));
             File.WriteAllText(Path.Combine(upgradeDirectory, "llama-server.exe"), "version: 11483 (abcdef)");
-            var upgradeTarget = new BackendRecord(upgradeId, "b11483", "version: 11483 (abcdef)", "ggml", "ggml-org/llama.cpp", "cpu", "cpu", "win-x64",
+            var upgradeTarget = new BackendRecord(upgradeId, "b11483", "version: 11483 (abcdef)", "ggml", "ggml-org/llama.cpp", "cpu", "cpu", Coquena.Backends.HardwareProbe.HostPlatform,
                 $"backends/{upgradeId:D}/{upgradeSlot:D}/llama-server.exe", Pinned: true);
             store.Update(DocumentKind.Backends, json.BackendsDocument, ContractValidation.Backends, _ => new(1, [backend, upgradeTarget]));
             new ConfigurationManager(home).SetBackendRetention(1);
             store.Update(DocumentKind.BackendUpdates, json.BackendUpdatesDocument, ContractValidation.BackendUpdates, _ => new(1,
-                [new("ggml", "cpu", "win-x64", backend.Id, backend.Build, DateTimeOffset.UtcNow, "available", "fixture",
+                [new("ggml", "cpu", Coquena.Backends.HardwareProbe.HostPlatform, backend.Id, backend.Build, DateTimeOffset.UtcNow, "available", "fixture",
                     new("b11483", [new("llama-b11483-bin-win-cpu-x64.zip", 123)], "unknown", "fixture"))]));
             var upgradeConsumer = new Coquena.Backends.BackendInstaller(home, probe: (path, token) => File.ReadAllTextAsync(path, token));
             var upgradeResult = new Coquena.Backends.BackendUpgrader(home, consumer: upgradeConsumer).UpgradeAsync("cpu:latest",
@@ -316,7 +316,7 @@ internal static class ServerRuntimeTests
             store.Update(DocumentKind.Instance, json.InstanceDocument, ContractValidation.Instance, _ => restarted, server: "default");
             runtime.Stop(restarted.InstanceId, output);
 
-            var saved = restarted with { InstanceId = Guid.NewGuid(), Pid = Environment.ProcessId, ProcessCreated = Process.GetCurrentProcess().StartTime.ToFileTimeUtc() - 1 };
+            var saved = restarted with { InstanceId = Guid.NewGuid(), Pid = Environment.ProcessId, ProcessCreated = TestPaths.Created(Process.GetCurrentProcess()) - 1 };
             saved = saved with { IniPath = $"run/default/{saved.InstanceId:D}.ini", LogPath = $"logs/default/{saved.InstanceId:D}.log" };
             File.WriteAllText(home.PathFor(saved.IniPath), "fixture"); File.WriteAllText(home.PathFor(saved.LogPath), "old log");
             store.Update(DocumentKind.Instance, json.InstanceDocument, ContractValidation.Instance, _ => saved, server: "default");
@@ -359,7 +359,7 @@ internal static class ServerRuntimeTests
             Check(new BackendDirectoryManager(home).Change("relocated-backends", output, () => Messages.YesAnswer.ToString(), () => true), "stopped backend transfers as whole directory");
             backendDirectory = home.PathFor("relocated-backends/" + backendSlot);
             var movedStart = runtime.Start(null, true, output).Instance; live.Add(movedStart); Wait(() => Log(movedStart).Contains("ready"));
-            CheckBackend(movedStart, backendId, Path.Combine(backendDirectory, "Coquena.Tests.exe"), "server starts from moved backend without changing backend identity");
+            CheckBackend(movedStart, backendId, Path.Combine(backendDirectory, TestPaths.AppHost), "server starts from moved backend without changing backend identity");
             runtime.Stop(movedStart.InstanceId, output);
             var removalRace = manager.Create("removal-race", FreePort()); manager.Presets(removalRace.Name, ["chat"], true);
             ServerStartResult? raceInstance = null; var removed = false;
@@ -464,7 +464,7 @@ internal static class ServerRuntimeTests
         {
             Console.WriteLine($"Backend path: observed=[{instance.ExecutablePath}], expected=[{expectedPath}]");
             Check(Matches(instance, expectedId, expectedPath), message);
-            Check(Matches(instance, expectedId, expectedPath.ToUpperInvariant()) &&
+            Check(!OperatingSystem.IsWindows() || Matches(instance, expectedId, expectedPath.ToUpperInvariant()) &&
                 Matches(instance, expectedId, expectedPath.ToLowerInvariant()), message + ": accepts case variants");
             Check(!Matches(instance, expectedId, Path.Combine(root, "unrelated.exe")), message + ": rejects different path");
             Check(!Matches(instance, Guid.NewGuid(), expectedPath), message + ": rejects different backend ID");

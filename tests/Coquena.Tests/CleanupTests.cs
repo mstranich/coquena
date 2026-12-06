@@ -114,7 +114,7 @@ internal static class CleanupTests
             Check(cleanup.Preview().Items.Any(i => i.InstallationId == referenced), "a run whose process ended releases its reference");
             using var self = System.Diagnostics.Process.GetCurrentProcess();
             Change(docs => docs["local/active.json"]["data"]!["process"] = new JsonObject { ["pid"] = Environment.ProcessId,
-                ["creation-time"] = self.StartTime.ToFileTimeUtc(), ["executable"] = Path.Combine(Path.GetTempPath(), "other-server.exe") });
+                ["creation-time"] = TestPaths.Created(self), ["executable"] = Path.Combine(Path.GetTempPath(), "other-server.exe") });
             Check(!cleanup.Preview().Items.Any(i => i.InstallationId == referenced), "a run that cannot be verified as ended keeps its reference");
         }
         // An upgrade whose plan was replaced by a later update can never complete and keeps nothing.

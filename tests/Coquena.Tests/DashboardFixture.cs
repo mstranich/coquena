@@ -59,7 +59,7 @@ internal static class DashboardFixture
             var port = ((IPEndPoint)listener.LocalEndpoint).Port;
             listener.Stop();
             var lifecycle = new ScopedServiceProcess(store);
-            var executable = Path.Combine(AppContext.BaseDirectory, "Coquena.Tests.exe");
+            var executable = Path.Combine(AppContext.BaseDirectory, TestPaths.AppHost);
             var arguments = new List<string> { "--scoped-health-child", "--port", port.ToString() };
             if (slow) arguments.Add("--slow-after-first-request");
             var plan = new ScopedStartPlan(executable, arguments.ToArray(), Path.Combine(root, service.Name + ".log"),

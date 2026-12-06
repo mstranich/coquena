@@ -104,6 +104,7 @@ public sealed partial class LocalStore
                         using (var input = new FileStream(f.Source, FileMode.Open, FileAccess.Read, FileShare.Read))
                         using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                         { input.CopyTo(output); Durable.Flush(output); }
+                        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(temporary, File.GetUnixFileMode(f.Source)); // keeps the executable bit
                         if (BackendDirectoryManager.Hash(temporary) != f.Hash) throw new IOException(Messages.StorageCopyUnverified.ToString());
                         Home.CheckLinks(f.Destination);
                         if ((File.Exists(f.Destination) ? BackendDirectoryManager.Hash(f.Destination) : null) != f.PreviousHash)

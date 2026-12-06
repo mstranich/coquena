@@ -16,6 +16,7 @@ internal static partial class WindowsListeningPorts
 
     internal static (int Pid, long Creation)? FindOwned(string host, int port, Guid instanceId, bool includeCreation)
     {
+        if (!OperatingSystem.IsWindows()) return UnixServerProcess.FindOwned(host, port, instanceId, includeCreation);
         IPAddress[] expected;
         try { expected = IPAddress.TryParse(host, out var parsed) ? [parsed] : Dns.GetHostAddresses(host); }
         catch (SocketException e) { throw new StorageException("endpoint-observation-failed", Messages.ServerCouldNotResolveConfiguredListener.ToString(), inner: e); }

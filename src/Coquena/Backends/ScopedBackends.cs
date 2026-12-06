@@ -192,11 +192,11 @@ public sealed class ScopedBackends(ScopeContext context,
         var id = Guid.NewGuid();
         var operation = new OperationDocument(1, id, "backend", $"ggml/{candidate.Variant}:{candidate.Release}", null, selected,
             selected.Artifacts.Select((a, i) => new TransferRecord(a.Path, $"downloads/{id:D}/files/{i}.part",
-                $"backends/archives/{i}.zip", 0, a.Size, a.Identity, null, null, "pending")).ToArray(),
+                $"backends/archives/{i}.{ArchiveEntries.Extension(a.Path)}", 0, a.Size, a.Identity, null, null, "pending")).ToArray(),
             "pending", "transfer", DateTimeOffset.UtcNow, null);
         EnsureInventory();
         var transfers = new ScopeTransfers(context, validateBackend: ValidateOfficial);
-        operation = transfers.Create(operation, explicitlyRequested ? "explicit" : "automatic", ["llama-server.exe"]);
+        operation = transfers.Create(operation, explicitlyRequested ? "explicit" : "automatic", [BackendCatalog.ServerFile(selected.Platform)]);
         warning?.Invoke(Messages.BackendOperationD.Format(operation.Id));
         progress?.Invoke(operation);
         var pending = await transfers.RunAsync(operation.Id, transport, progress: progress, cancellation: cancellation);
@@ -282,7 +282,7 @@ public sealed class ScopedBackends(ScopeContext context,
 
     public async Task ValidateOfficial(string directory, BackendDownloadSelection selection, CancellationToken cancellation)
     {
-        var executable = Path.Combine(directory, "llama-server.exe");
+        var executable = Path.Combine(directory, BackendCatalog.ServerFile(selection.Platform));
         var version = await (probe ?? BackendInstaller.ProbeAsync)(executable, cancellation);
         BackendInstaller.CheckVersion(version, selection.Release);
     }
@@ -313,7 +313,7 @@ public sealed class ScopedBackends(ScopeContext context,
                     throw new BackendException("backend-installation-incomplete", Messages.BackendFilesMissingOrSizeChangedNoOther.ToString());
             }
             await ValidateOfficial(directory, selection, cancellation);
-            executable = Path.Combine(directory, "llama-server.exe"); build = selection.Release; variant = selection.Variant;
+            executable = Path.Combine(directory, BackendCatalog.ServerFile(selection.Platform)); build = selection.Release; variant = selection.Variant;
         }
         if (!File.Exists(executable)) throw new BackendException("backend-absent", Messages.BackendExternalExecutableMissingIntervention.ToString());
         return new(resource["resource-id"]!.GetValue<string>(), installation["installation-id"]!.GetValue<string>(), executable, ownership, build, variant);

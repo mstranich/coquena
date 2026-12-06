@@ -116,7 +116,7 @@ internal static class BackendDirectoryTests
             var invalid = Path.Combine(root, "file-destination"); File.WriteAllText(invalid, "file"); before = State(home);
             Reject(() => Change(manager, invalid), "file destination rejected");
             Reject(() => Change(manager, invalid + "/child"), "file ancestor rejected");
-            Reject(() => Change(manager, "C:relative"), "drive-relative ambiguity rejected");
+            if (OperatingSystem.IsWindows()) Reject(() => Change(manager, "C:relative"), "drive-relative ambiguity rejected");
             Reject(() => Change(manager, "downloads"), "destination cannot overwrite downloads area");
             Check(State(home) == before, "invalid destinations leave config/catalog unchanged");
             if (OperatingSystem.IsWindows())
@@ -132,7 +132,7 @@ internal static class BackendDirectoryTests
             Protection(root);
             Race(root);
             foreach (var stage in Enum.GetValues<BackendDirectoryStage>()) Recovery(root, stage);
-            await CrossVolume(root, volume);
+            if (OperatingSystem.IsWindows()) await CrossVolume(root, volume);
             if (executable is not null) Native(executable, root);
             Console.WriteLine($"OK: {checks} comprobaciones de directorios de backends (traslado, fusión, recuperación y volúmenes).");
         }
@@ -192,7 +192,7 @@ internal static class BackendDirectoryTests
         Directory.CreateDirectory(Path.Combine(slot, "bin"));
         var collision = Path.Combine(slot, "bin", "llama-server.exe"); File.WriteAllText(collision, "locked destination");
         var before = State(home);
-        using (var locked = new FileStream(collision, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        using (var locked = TestLock.Hold(collision))
             Reject(() => Change(manager, destination), "unreadable collision rejects before publishing plan");
         Check(State(home) == before && !File.Exists(home.PathFor("catalogs/backend-directory-transaction.json")), "access failure leaves settings, catalog and transfer journal untouched");
         File.SetAttributes(collision, FileAttributes.ReadOnly);

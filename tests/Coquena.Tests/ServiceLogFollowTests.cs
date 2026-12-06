@@ -23,7 +23,7 @@ internal static class ServiceLogFollowTests
         Check(buffer.Read(false).Rows.Count(row => row == proxy) == 35,
             "disabling the filter restores forwarded requests from the captured buffer");
         await DashboardLogTests.Run(Check);
-        var root = Path.Combine("D:/tmp", "coquena-follow-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(TestPaths.Base, "coquena-follow-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         var store = new ScopeStore(ScopeContext.Project(Path.Combine(root, "coquena.yaml")));
         var registry = new RecipeRegistry(store);
@@ -128,7 +128,7 @@ internal static class ServiceLogFollowTests
     {
         var folder = Path.Combine(root, "native"); Directory.CreateDirectory(folder);
         var home = Path.Combine(root, "home");
-        var app = Path.Combine(AppContext.BaseDirectory, "Coquena.Tests.exe");
+        var app = Path.Combine(AppContext.BaseDirectory, TestPaths.AppHost);
         using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
         listener.Start(); var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port; listener.Stop();
         var yaml = Path.Combine(folder, "coquena.yaml");

@@ -133,12 +133,15 @@ public sealed class DownloadManager(Home home, LocalStore? storage = null)
     }
 
     // The OS handle, not PID or the lock file's mere existence, proves executor ownership.
+    // Windows excludes other executors through the share mode while allowing deletion. Unix locks
+    // only when sharing is none, and deleting an open file is always allowed there.
+    private static FileShare ExecutorShare => OperatingSystem.IsWindows() ? FileShare.Delete : FileShare.None;
     private FileStream Lease(Guid id) => store.Exclusive(() =>
     {
         _ = Read(id);
         try { return new FileStream(home.PathFor($"downloads/{id:D}/executor.lock"), FileMode.OpenOrCreate,
-            FileAccess.ReadWrite, FileShare.Delete); }
-        catch (IOException e) when ((e.HResult & 0xffff) is 32 or 33)
+            FileAccess.ReadWrite, ExecutorShare); }
+        catch (IOException e) when (Home.SharingViolation(e))
         { throw new DownloadException("executor-busy", Messages.TransferAnotherExecutorControlsThisGUID.ToString()); }
     });
 
@@ -147,7 +150,7 @@ public sealed class DownloadManager(Home home, LocalStore? storage = null)
     {
         var path = scope.PathFor($"downloads/{id:D}/executor.lock");
         if (!File.Exists(path)) return true;
-        try { using var lease = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.Delete); return true; }
+        try { using var lease = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, ExecutorShare); return true; }
         catch (IOException) { return false; }
     }
 

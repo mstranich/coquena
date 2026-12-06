@@ -379,7 +379,7 @@ public sealed class ScopeStore(ScopeContext context)
         while (true)
         {
             try { return new(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
-            catch (IOException error) when ((error.HResult & 0xffff) is 32 or 33)
+            catch (IOException error) when (Home.SharingViolation(error))
             {
                 if (watch.ElapsedMilliseconds >= 3000) throw new StorageException("writer-busy", Messages.ProjectAnotherWriterKeepsTheScopeBusy.ToString(), inner: error);
                 Thread.Sleep(25);
@@ -441,7 +441,7 @@ public sealed class ScopeStore(ScopeContext context)
             {
                 try { File.Replace(temp, path, null); return; }
                 catch (IOException error) when (OperatingSystem.IsWindows() &&
-                    (error.HResult & 0xffff) is 32 or 33 or 1175 && attempt < 4)
+                    (Home.SharingViolation(error) || (error.HResult & 0xffff) is 1175) && attempt < 4)
                 {
                     Thread.Sleep(25 << attempt);
                     if (!File.Exists(path)) throw;

@@ -12,7 +12,7 @@ internal static class RecipeTests
     public static void Run()
     {
         assertions = 0;
-        var root = Path.Combine("D:\\tmp", "coquena-recipes-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(TestPaths.Base, "coquena-recipes-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         var environment = new Dictionary<string, string?>(StringComparer.Ordinal);
         string Write(string name, string content)

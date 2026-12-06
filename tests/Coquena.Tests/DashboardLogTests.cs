@@ -29,7 +29,7 @@ internal static class DashboardLogTests
         check(malformed.Read(false).Rows.Sum(row => row.Length) <= LogBuffer.MaximumCharacters + LogBuffer.MaximumLine + 1,
             "even malformed surrogate input cannot grow the partial line without a bound");
 
-        var root = Path.Combine("D:/tmp", "coquena-tui-logs-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(TestPaths.Base, "coquena-tui-logs-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         var store = new ScopeStore(ScopeContext.Project(Path.Combine(root, "one.yaml")));
         var registry = new RecipeRegistry(store);

@@ -7,7 +7,7 @@ internal static class HelpTests
 {
     public static void Run(string? executable)
     {
-        var root = Path.Combine(@"D:\tmp", "Coquena-041-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(TestPaths.Base, "Coquena-041-" + Guid.NewGuid().ToString("N"));
         var home = Path.Combine(root, "home");
         Directory.CreateDirectory(root);
         var previous = Environment.GetEnvironmentVariable("COQUENA_HOME");

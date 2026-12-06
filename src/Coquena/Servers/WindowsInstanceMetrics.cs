@@ -11,6 +11,7 @@ public sealed unsafe partial class WindowsServerProcess
     // children. Private commit is additive; working sets are not summed.
     internal static (long CpuTicks, ulong? PrivateBytes, IReadOnlyList<MetricSample> WorkingSets) ReadInstanceMetrics(InstanceDocument instance)
     {
+        if (!OperatingSystem.IsWindows()) return UnixServerProcess.ReadInstanceMetrics(instance);
         using var root = Verified(instance, out var ended);
         if (ended) throw new InvalidOperationException(Messages.ServerProcessEndedDuringSample.ToString());
         using var group = VerifiedGroup(instance, root!);

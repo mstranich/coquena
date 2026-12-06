@@ -62,7 +62,7 @@ internal static class ByteSizeTests
         var variant = ModelSelection.Variant(new([repositoryFile]),
             [new(repositoryFile.Path, new string('b', 40), ModelRole.Principal, "Q4_0", "Q4_0", EvidenceSource.Name, EvidenceState.Candidate, null)]);
         Check(variant!.Label.Contains(ByteSize.Format(repositoryFile.Size)) && !variant.Label.Contains(" GB"), "model menu");
-        var root = Path.Combine(@"D:\tmp", "coquena-042-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(TestPaths.Base, "coquena-042-" + Guid.NewGuid().ToString("N"));
         try
         {
             var manager = new DownloadManager(new Home(root));

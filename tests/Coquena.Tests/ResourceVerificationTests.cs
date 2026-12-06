@@ -13,7 +13,7 @@ internal static class ResourceVerificationTests
     {
         var checks = 0;
         void Check(bool condition, string message) { if (!condition) throw new Exception(message); checks++; }
-        var root = Path.Combine("D:/tmp", "coquena-verification-" + Guid.NewGuid()); Directory.CreateDirectory(root);
+        var root = Path.Combine(TestPaths.Base, "coquena-verification-" + Guid.NewGuid()); Directory.CreateDirectory(root);
         var yaml = Path.Combine(root, "coquena.yaml");
         File.WriteAllText(yaml, "models:\n  local:\n    files: [weights.gguf]\npresets:\n  p:\n    args:\n      model: model://local\n");
         var file = Path.Combine(root, "weights.gguf");
@@ -260,7 +260,7 @@ internal static class ResourceVerificationTests
         await publication.PublishAsync(consumer.RecipeId, [preset], "fixture", "consumer", true, true, _ => true, null);
         using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
         listener.Start(); var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port; listener.Stop();
-        var plan = new Coquena.Servers.ScopedStartPlan(Path.Combine(AppContext.BaseDirectory, "Coquena.Tests.exe"),
+        var plan = new Coquena.Servers.ScopedStartPlan(Path.Combine(AppContext.BaseDirectory, TestPaths.AppHost),
             ["--scoped-health-child", "--port", port.ToString()], Path.Combine(owner.Base, "health.log"), "fixture", new JsonObject(), [],
             new JsonObject { ["host"] = "127.0.0.1", ["port"] = port }, new Uri($"http://127.0.0.1:{port}/health"), TimeSpan.FromSeconds(10), TimeSpan.FromMilliseconds(100));
         var lifecycle = new Coquena.Servers.ScopedServiceProcess(target);

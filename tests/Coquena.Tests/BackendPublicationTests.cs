@@ -42,8 +42,9 @@ internal static class BackendPublicationTests
         Directory.CreateDirectory(root);
         try
         {
+            // Retry, backoff and stale-plan scenarios are driven by a reader that blocks a directory move: Windows only.
             foreach (var mode in new[] { "transient", "persistent", "cancel", "stale", "version", "owner", "collision", "unrelated-io" })
-                await Scenario(mode);
+                if (OperatingSystem.IsWindows() || mode is "collision" or "unrelated-io") await Scenario(mode);
         }
         finally { Directory.Delete(root, true); }
         Console.WriteLine($"OK: {checks} comprobaciones de publicación de backend con lectores Windows.");
@@ -60,7 +61,7 @@ internal static class BackendPublicationTests
                 var initial = normal.Create(candidate, "latest");
                 Check(await normal.Downloads.RunAsync(initial.Id, new Transport(bytes), finalize: normal.FinalizeAsync) is null, "stale fixture installed");
             }
-            FileStream? reader = null; var attempts = 0;
+            IDisposable? reader = null; var attempts = 0;
             var blocked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             using var cancellation = new CancellationTokenSource();
             OperationDocument operation = null!;
@@ -74,7 +75,8 @@ internal static class BackendPublicationTests
                     File.WriteAllText(home.PathFor(operation.BackendInstall.Slot + "/foreign.txt"), "preserve");
                     return;
                 }
-                reader = new FileStream(home.PathFor($"downloads/{operation.Id:D}/extracted/ggml.dll"), FileMode.Open, FileAccess.Read, FileShare.Read);
+                // Only Windows delays a directory move behind an open reader; elsewhere nothing is held for the transient case.
+                reader = mode == "transient" && !OperatingSystem.IsWindows() ? Stream.Null : TestLock.Hold(home.PathFor($"downloads/{operation.Id:D}/extracted/ggml.dll"), FileShare.Read);
                 blocked.TrySetResult();
             });
             operation = installer.Create(candidate, "latest"); var transport = new Transport(bytes);
@@ -101,7 +103,7 @@ internal static class BackendPublicationTests
                 Check(transport.Calls == 1, mode + ": original download only");
                 if (mode == "transient")
                 {
-                    Check(result is null && attempts >= 2 && installer.List().Length == 1, "transient reader recovered without blocking concurrent writer");
+                    Check(result is null && (attempts >= 2 || !OperatingSystem.IsWindows()) && installer.List().Length == 1, "transient reader recovered without blocking concurrent writer");
                     Check(installer.Downloads.List().Length == 0, "successful retry cleaned operation");
                     return;
                 }

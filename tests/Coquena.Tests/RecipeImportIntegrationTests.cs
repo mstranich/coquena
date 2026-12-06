@@ -14,7 +14,7 @@ internal static class RecipeImportIntegrationTests
     {
         var count = 0;
         void Check(bool value, string detail) { if (!value) throw new Exception(detail); count++; }
-        var root = Path.Combine(@"D:\tmp", "coquena-import-integration-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(TestPaths.Base, "coquena-import-integration-" + Guid.NewGuid().ToString("N"));
         var sourceDir = Path.Combine(root, "source"); Directory.CreateDirectory(sourceDir);
         var context = ScopeContext.Global(new Home(Path.Combine(root, "home")));
         var importer = new RecipeImporter(context); var store = new ScopeStore(context);

@@ -49,6 +49,13 @@ public sealed class Home
             Directory.CreateDirectory(PathFor(area));
     }
 
+    // Windows reports 32/33; Unix reports the failed non-blocking lock as EAGAIN (11 on Linux, 35 on macOS).
+    internal static bool SharingViolation(IOException error) => (error.HResult & 0xffff) is 32 or 33 ||
+        !OperatingSystem.IsWindows() && (error.HResult & 0xffff) is 11 or 35;
+
+    // A home moves between systems: names Windows cannot hold are rejected everywhere.
+    private static readonly char[] WindowsReserved = ['<', '>', ':', '"', '|', '?', '*'];
+
     public string PathFor(string relative)
     {
         if (Scope is not null) return Scope.PathFor(relative);
@@ -57,7 +64,7 @@ public sealed class Home
         foreach (var piece in pieces)
         {
             if (piece is "" or "." or ".." || piece.EndsWith('.') || piece.EndsWith(' ') ||
-                piece.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) Invalid();
+                piece.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || piece.IndexOfAny(WindowsReserved) >= 0) Invalid();
             var stem = piece.Split('.')[0].ToUpperInvariant();
             if (stem is "CON" or "PRN" or "AUX" or "NUL" or "CONIN$" or "CONOUT$" ||
                 (stem.Length == 4 && (stem.StartsWith("COM", StringComparison.Ordinal) ||

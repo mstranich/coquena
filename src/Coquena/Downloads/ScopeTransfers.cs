@@ -41,7 +41,7 @@ public sealed class ScopeTransfers
             origin is not ("explicit" or "automatic")) Fail("invalid-scoped-selection");
         if (selection.ModelSelection is { } model && (model.Commit.Length != 40 || !model.Commit.All(Uri.IsHexDigit))) Fail("unpinned-selection");
         if (selection.ResourceKind == "backend" && (requiredFiles is null || requiredFiles.Length == 0 ||
-            !requiredFiles.Any(p => p.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)))) Fail("backend-requirements-missing");
+            !requiredFiles.Any(p => p is "llama-server" || p.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)))) Fail("backend-requirements-missing");
         var expected = selection.ModelSelection?.Files ?? selection.BackendSelection?.Artifacts ?? [];
         if (expected.Length != selection.Files.Length || expected.Length == 0) Fail("invalid-scoped-selection");
         for (var i = 0; i < expected.Length; i++)
@@ -164,7 +164,7 @@ public sealed class ScopeTransfers
                 if (operation.ResourceKind == "backend")
                 {
                     Report(operation, Messages.TransferExtracting.Format(file.SourcePath));
-                    await Extract(partial, prepared, extraction, cancellation);
+                    await Extract(partial, file.SourcePath, prepared, extraction, cancellation);
                 }
                 else
                 {
@@ -223,7 +223,7 @@ public sealed class ScopeTransfers
             for (var attempt = 0; ; attempt++)
             {
                 try { Directory.Move(prepared, destination); break; }
-                catch (IOException error) when ((error.HResult & 0xffff) is 32 or 33 && attempt < 2)
+                catch (IOException error) when (Home.SharingViolation(error) && attempt < 2)
                 { await Task.Delay(50 * (attempt + 1), cancellation); }
             }
             fault?.Invoke(ScopeTransferStage.PhysicalPublished);
@@ -415,22 +415,19 @@ public sealed class ScopeTransfers
         await using var output = new FileStream(destination, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         await input.CopyToAsync(output, cancellation);
         Durable.Flush(output);
+        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(destination, File.GetUnixFileMode(source)); // keeps the executable bit
     }
     private sealed class ExtractionBudget { public int Entries; public long Bytes; }
-    private async Task Extract(string archivePath, string prepared, ExtractionBudget budget, CancellationToken cancellation)
+    private async Task Extract(string archivePath, string archiveName, string prepared, ExtractionBudget budget, CancellationToken cancellation)
     {
-        using var archive = ZipFile.OpenRead(archivePath);
-        if (archive.Entries.Count > BackendInstaller.MaxEntries - budget.Entries) Fail("extraction-limit");
-        budget.Entries += archive.Entries.Count;
-        foreach (var entry in archive.Entries)
+        foreach (var entry in ArchiveEntries.Read(archivePath, archiveName))
         {
+            if (++budget.Entries > BackendInstaller.MaxEntries) Fail("extraction-limit");
             cancellation.ThrowIfCancellationRequested();
-            if (entry.Length > BackendInstaller.MaxExtractedBytes - budget.Bytes ||
-                (entry.ExternalAttributes >> 16 & 0xf000) == 0xa000) Fail("unsafe-archive");
+            if (entry.Length > BackendInstaller.MaxExtractedBytes - budget.Bytes || entry.Unsafe) Fail("unsafe-archive");
             budget.Bytes += entry.Length;
-            var relative = entry.FullName.TrimEnd('/');
-            var target = Child(prepared, relative);
-            if (entry.FullName.EndsWith('/')) { Directory.CreateDirectory(target); continue; }
+            var target = Child(prepared, entry.Name);
+            if (entry.IsDirectory) { Directory.CreateDirectory(target); continue; }
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             await using var input = entry.Open();
             await using var output = new FileStream(target, FileMode.CreateNew, FileAccess.Write, FileShare.None);
@@ -445,6 +442,7 @@ public sealed class ScopeTransfers
             }
             if (written != entry.Length) Fail("invalid-archive");
             Durable.Flush(output);
+            if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(target, entry.Mode & (UnixFileMode)0x1ed | UnixFileMode.UserRead | UnixFileMode.UserWrite);
         }
     }
 }

@@ -157,7 +157,7 @@ internal static class InstallerTests
             // Failed cleanup leaves an installed backend and a resumable completed/cleanup record.
             var existing = installer.List().Single(b => b.Build == "b1");
             operation = installer.Create(Candidate([Server()]), "b1");
-            using (var locked = new FileStream(home.PathFor(Path.GetDirectoryName(existing.ServerPath)!.Replace('\\','/') + "/ggml.dll"), FileMode.Open, FileAccess.Read, FileShare.None))
+            using (var locked = TestLock.Hold(home.PathFor(Path.GetDirectoryName(existing.ServerPath)!.Replace('\\','/') + "/ggml.dll")))
             {
                 try { await Run(installer, operation, new([Server()])); throw new Exception("expected cleanup failure"); }
                 catch (DownloadException e) { Check(e.Code == "cleanup-pending", "installed cleanup failure reported separately"); }

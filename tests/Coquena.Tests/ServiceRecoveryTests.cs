@@ -16,7 +16,7 @@ internal static class ServiceRecoveryTests
     {
         var checks = 0;
         void Check(bool value, string message) { if (!value) throw new Exception(message); checks++; }
-        var root = Path.Combine("D:/tmp", "coquena-recovery-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(TestPaths.Base, "coquena-recovery-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         var context = ScopeContext.Project(Path.Combine(root, "coquena.yaml"));
         var store = new ScopeStore(context);
@@ -26,7 +26,7 @@ internal static class ServiceRecoveryTests
         var lifecycle = new ScopedServiceProcess(store, output);
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start(); var port = ((IPEndPoint)listener.LocalEndpoint).Port; listener.Stop();
-        var apphost = Path.Combine(AppContext.BaseDirectory, "Coquena.Tests.exe");
+        var apphost = Path.Combine(AppContext.BaseDirectory, TestPaths.AppHost);
         ScopedStartPlan Plan(bool unhealthy = false, bool draft = false, bool allowDraft = false) => new(apphost,
             unhealthy ? ["--scoped-health-child", "--port", port.ToString(), "--health-unready"] : ["--scoped-health-child", "--port", port.ToString()],
             Path.Combine(root, Guid.NewGuid().ToString("N") + ".log"), "fixture",

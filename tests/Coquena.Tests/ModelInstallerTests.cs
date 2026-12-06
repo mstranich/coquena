@@ -108,7 +108,7 @@ internal static class ModelInstallerTests
             Check(before.SequenceEqual(File.ReadAllBytes(home.PathFor("catalogs/models.json"))), "listing does not mutate baseline");
             File.Move(second, second + ".held"); Check(installer.List().Single().Availability == "incomplete", "missing shard unavailable");
             File.Move(second + ".held", second);
-            using (var locked = new FileStream(second, FileMode.Open, FileAccess.Read, FileShare.None))
+            using (var locked = TestLock.Unreadable(second))
                 Check(installer.List().Single().Availability == "inaccessible", "locked shard not certified");
 
             // Distinct quantization shares the repository folder but never another unit's paths.
@@ -341,6 +341,9 @@ internal static class ModelInstallerTests
                     attempted = true;
                     var path = mode is "existing" or "after-move" or "renamed-path" ? target : target + $".coquena-{operation.Id:D}.tmp";
                     var blocked = false;
+                    // Unix has no mandatory lock: the verified destination is simply not touched there.
+                    if (!OperatingSystem.IsWindows() && mode is "existing" or "after-move") blocked = true;
+                    else
                     try { File.Move(path, path + ".verified"); }
                     catch (IOException e) when ((e.HResult & 0xffff) is 32 or 33) { blocked = true; }
                     if (mode is "existing" or "after-move")

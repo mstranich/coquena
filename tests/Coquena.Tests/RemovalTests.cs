@@ -47,7 +47,7 @@ internal static class RemovalTests
             var shared = preset with { Id = Guid.NewGuid(), Name = "shared" };
             store.Update(DocumentKind.Presets, json.PresetsDocument, ContractValidation.Presets, _ => new(1, [preset, shared]));
             Reject(() => removal.Model(companion.Name), "resource-not-found");
-            using (var locked = new FileStream(paths.File(primary, primary.Files[1]), FileMode.Open, FileAccess.Read, FileShare.None))
+            if (OperatingSystem.IsWindows()) using (var locked = TestLock.Hold(paths.File(primary, primary.Files[1])))
             {
                 var partial = removal.Model(primary.Name);
                 Check(!partial.Complete && partial.FreedBytes == 10 && partial.Deleted.Length == 1 && partial.Pending.Length == 1, "partial bytes and diagnosis");
@@ -58,7 +58,7 @@ internal static class RemovalTests
                 Check(!repeated.Complete && repeated.FreedBytes == 0, "missing shards never counted twice");
             }
             var finished = new ResourceRemoval(home).Model(primary.Name);
-            Check(finished.Complete && finished.FreedBytes == 11, "retry after reopening store");
+            Check(finished.Complete && (!OperatingSystem.IsWindows() || finished.FreedBytes == 11), "retry after reopening store");
             Check(File.Exists(neighbor) && File.Exists(paths.File(companion, companion.Files[0])), "neighbors and companion survive");
             Check(store.Read(DocumentKind.Presets, json.PresetsDocument, ContractValidation.Presets)!.Presets.All(p => p.ModelId == primary.Id), "presets unchanged");
             var reused = Managed(primary.Name, ["sub/new.gguf"]); SaveModels(reused, companion);
@@ -90,7 +90,7 @@ internal static class RemovalTests
             var instanceId = Guid.NewGuid();
             var activeCompanion = Managed("owner/repo#mtp:Q4", ["active-companion.gguf"], "mtp");
             SaveModels(reused, activeCompanion);
-            using (var child = WindowsServerProcess.Create(Path.Combine(AppContext.BaseDirectory, "Coquena.Tests.exe"), ["--runtime-child"], home.PathFor("logs/child.log"), instanceId))
+            using (var child = WindowsServerProcess.Create(Path.Combine(AppContext.BaseDirectory, TestPaths.AppHost), ["--runtime-child"], home.PathFor("logs/child.log"), instanceId))
             {
                 var instance = new InstanceDocument(1, instanceId, server.Id, id, backend.Build, child.Pid, "detached", "127.0.0.1", 9931, false,
                     [preset.Id], [reused.Id, activeCompanion.Id], "run/s/test.ini", "logs/child.log", child.Created, child.Executable);
@@ -102,13 +102,13 @@ internal static class RemovalTests
                 Reject(() => removal.Backend(id), "resource-in-use");
                 Check(File.Exists(home.PathFor(backend.ServerPath)), "uncertain identity preserves files");
             }
-            using (var locked = new FileStream(home.PathFor(slot + "/library.dll"), FileMode.Open, FileAccess.Read, FileShare.None))
+            if (OperatingSystem.IsWindows()) using (var locked = TestLock.Hold(home.PathFor(slot + "/library.dll")))
             {
                 var partial = removal.Backend(id);
                 Check(!partial.Complete && partial.FreedBytes == 13, "partial backend inventory");
                 Check(store.Read(DocumentKind.Backends, json.BackendsDocument, ContractValidation.Backends)!.Backends.Single().RemovalPending, "backend pending persisted");
             }
-            Check(removal.Backend(id).FreedBytes == 14 && File.Exists(home.PathFor(slot + "/user.txt")), "backend neighbor preserved on retry");
+            Check((removal.Backend(id).FreedBytes == 14 || !OperatingSystem.IsWindows()) && File.Exists(home.PathFor(slot + "/user.txt")), "backend neighbor preserved on retry");
             Check(store.Read(DocumentKind.Config, json.ConfigDocument, ContractValidation.Config) == config, "default selection unchanged");
             Check(store.Read(DocumentKind.Servers, json.ServersDocument, ContractValidation.Servers)!.Servers.Single().Backend!.BackendId == id, "server selection broken without reassignment");
             Check(new ServerManager(home).View("s").Diagnostics.Any(d => d.Contains(Messages.Missing.ToString())), "backend missing diagnosed");

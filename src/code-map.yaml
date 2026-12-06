@@ -357,6 +357,7 @@ features:
       - src/Coquena/Servers/ScopedServiceRecovery.cs
       - src/Coquena/Servers/ScopedServiceSnapshot.cs
       - src/Coquena/Servers/WindowsServerProcess.cs
+      - src/Coquena/Servers/UnixServerProcess.cs
       - src/Coquena/Servers/WindowsListeningPorts.cs
       - src/Coquena/Projects/RecipeRegistry.cs
       - src/Coquena/Projects/CombinationPreparation.cs
@@ -579,6 +580,7 @@ features:
       - src/Coquena/Downloads/DownloadManager.cs
       - src/Coquena/Models/ModelInstaller.cs
       - src/Coquena/Backends/BackendInstaller.cs
+      - src/Coquena/Backends/ArchiveEntries.cs
       - src/Coquena/Storage/LocalStore.cs
     tests:
       - tests/Coquena.Tests/DownloadTests.cs

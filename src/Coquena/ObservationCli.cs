@@ -45,7 +45,7 @@ public static class ObservationCli
                 }
                 catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { throw; }
                 catch (Exception e) when (ServiceObservation.ObservationError(e)) { error.WriteLine(Messages.HardwareUnavailable.Format(e.Message)); }
-                if (!OperatingSystem.IsWindows())
+                if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux())
                 {
                     if (watch) return WatchAsync([], output, cancellation.Token, interval: interval).GetAwaiter().GetResult();
                     output.WriteLine(Messages.PsLinuxServices);

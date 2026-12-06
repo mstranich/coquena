@@ -14,14 +14,14 @@ internal static class ServiceLogHookTests
     {
         var checks = 0;
         void Check(bool value, string message) { if (!value) throw new Exception(message); checks++; }
-        var root = Path.Combine("D:/tmp", "coquena-log-hooks-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(TestPaths.Base, "coquena-log-hooks-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         var context = ScopeContext.Project(Path.Combine(root, "coquena.yaml"));
         var store = new ScopeStore(context);
         var registry = new RecipeRegistry(store);
         var service = registry.EnsureProjectService(["coquena.yaml"], "fixture");
         var capture = Path.Combine(root, "notifications.jsonl");
-        var app = Path.Combine(AppContext.BaseDirectory, "Coquena.Tests.exe");
+        var app = Path.Combine(AppContext.BaseDirectory, TestPaths.AppHost);
         var hook = new StartFailureHook(app, ["--start-failure-hook", capture, "ok"]);
         using var output = new StringWriter();
         var lifecycle = new ScopedServiceProcess(store, output, output);

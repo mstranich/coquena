@@ -397,7 +397,7 @@ public static class ContractValidation
                     external["ownership"]?.GetValue<string>() == "external" && external["resource-id"]?.GetValue<string>() == scoped.ResourceId.ToString("D") &&
                     external["logical-key"]?.GetValue<string>() == value.Name && external["kind"]?.GetValue<string>() == value.ResourceKind &&
                     external["installations"] is System.Text.Json.Nodes.JsonArray { Count: > 0 }, Messages.ValidationInvalidExternalTransitionSource.ToString());
-            Require(value.ResourceKind != "backend" || scoped.RequiredFiles!.Any(p => p.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)),
+            Require(value.ResourceKind != "backend" || scoped.RequiredFiles!.Any(p => p is "llama-server" || p.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)),
                 Messages.ValidationBackendRequiresADeclaredExecutable.ToString());
         }
         if (value.Executor is { } executor)

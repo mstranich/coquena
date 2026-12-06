@@ -27,10 +27,43 @@ public static unsafe partial class HardwareProbe
     private static HardwareContext Inspect(HashSet<string>? cudaIds, HashSet<string>? vulkanIds)
     {
         var arch = RuntimeInformation.OSArchitecture.ToString().ToLowerInvariant();
-        if (!OperatingSystem.IsWindows())
-            return new(HostPlatform, RuntimeInformation.OSDescription,
-                null, [], null, [], new("unknown", Messages.DiagnosticsCUDAProbingIsOnlyImplementedOnWindows.Data()), new("unknown", Messages.DiagnosticsVulkanProbingIsOnlyImplementedOnWindows.Data()));
-        return Windows(arch, cudaIds, vulkanIds);
+        if (OperatingSystem.IsWindows()) return Windows(arch, cudaIds, vulkanIds);
+        if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) return Unix(cudaIds, vulkanIds);
+        return new(HostPlatform, RuntimeInformation.OSDescription,
+            null, [], null, [], new("unknown", Messages.DiagnosticsCUDAProbingIsOnlyImplementedOnWindows.Data()), new("unknown", Messages.DiagnosticsVulkanProbingIsOnlyImplementedOnWindows.Data()));
+    }
+
+    // Same CUDA and Vulkan loaders as Windows, found by their Unix names; a missing library is "unknown", never "incompatible".
+    static HardwareProbe() => NativeLibrary.SetDllImportResolver(typeof(HardwareProbe).Assembly, (name, _, _) =>
+    {
+        if (OperatingSystem.IsWindows()) return 0;
+        string[] candidates = name switch
+        {
+            "nvcuda.dll" => ["libcuda.so.1"],
+            "vulkan-1.dll" => OperatingSystem.IsMacOS() ? ["libvulkan.1.dylib", "libMoltenVK.dylib"] : ["libvulkan.so.1"],
+            _ => []
+        };
+        foreach (var candidate in candidates) if (NativeLibrary.TryLoad(candidate, out var handle)) return handle;
+        return 0;
+    });
+
+    private static HardwareContext Unix(HashSet<string>? cudaIds, HashSet<string>? vulkanIds)
+    {
+        string cpu = Messages.BackendCPUNameUnavailable.ToString();
+        ulong? ram = null;
+        try
+        {
+            if (OperatingSystem.IsLinux())
+            {
+                var model = File.ReadLines("/proc/cpuinfo").FirstOrDefault(l => l.StartsWith("model name", StringComparison.Ordinal));
+                if (model?.Split(':', 2) is [_, var name]) cpu = name.Trim();
+                var total = File.ReadLines("/proc/meminfo").FirstOrDefault(l => l.StartsWith("MemTotal:", StringComparison.Ordinal));
+                if (total is not null && ulong.TryParse(total.Split(' ', StringSplitOptions.RemoveEmptyEntries)[1], out var kib)) ram = kib * 1024;
+            }
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or IOException or FormatException or IndexOutOfRangeException) { }
+        var (driver, devices, cuda) = ProbeCuda(cudaIds);
+        return new(HostPlatform, cpu, ram, [], driver, devices, cuda, ProbeVulkan(vulkanIds));
     }
 
     [SupportedOSPlatform("windows")]

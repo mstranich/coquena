@@ -341,10 +341,13 @@ importada con recursos globales. Los proyectos autónomos mantienen recursos pro
 La importación es explícita: consultar o consumir un servicio global no importa
 pesos ni convierte su ubicación en global. Mover/copiar una carpeta no exige
 identidad Git ni deduplicación automática.
-En Windows, sin variable se usa $USERPROFILE/.coquena; si se define, debe ser una
-ruta absoluta. Coquena no modifica variables de entorno persistentes ni autodetecta
-una home junto al ejecutable. La carpeta de metadatos del proyecto y la home son
-responsabilidades distintas aunque compartan un nombre convencional.
+Sin variable se usa $USERPROFILE/.coquena en Windows y $HOME/.coquena en Linux y
+macOS; si se define, debe ser una ruta absoluta. Dentro de la home, ningún nombre
+contiene `<>:"|?*`, es un nombre reservado de Windows ni termina en punto o espacio,
+en ningún sistema: una home puede copiarse de uno a otro. Coquena no modifica
+variables de entorno persistentes ni autodetecta una home junto al ejecutable.
+La carpeta de metadatos del proyecto y la home son responsabilidades distintas
+aunque compartan un nombre convencional.
 
 No compartir como configuración portable PID, salud local, última buena local,
 credenciales, borradores ni rutas privadas de observadores.

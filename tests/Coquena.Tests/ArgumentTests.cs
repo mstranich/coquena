@@ -10,7 +10,7 @@ internal static class ArgumentTests
     public static void Run()
     {
         assertions = 0;
-        var root = Path.Combine("D:\\tmp", "coquena-arguments-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(TestPaths.Base, "coquena-arguments-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         var env = new Dictionary<string, string?> { ["VALUE"] = "00123", ["BOOL"] = "false", ["NUMBER"] = "1.25", ["SECRET"] = "private-fixture-value" };
         void Write(string name, string text) => File.WriteAllText(Path.Combine(root, name), text);

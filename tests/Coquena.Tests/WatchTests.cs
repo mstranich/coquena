@@ -35,7 +35,7 @@ internal static class WatchTests
             try { await ModelEvents.ReadAsync(new MemoryStream([1]), () => { }, canceled.Token); throw new Exception("not canceled"); }
             catch (OperationCanceledException) { Check(true, "SSE read cancellation"); }
         }
-        var root = Path.Combine("D:/tmp", "coquena-watch-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(TestPaths.Base, "coquena-watch-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         var manager = new ConfigurationManager(new Home(Path.Combine(root, "home")));
         Check(manager.Observer() == preferences, "missing preference keeps defaults");
@@ -51,7 +51,7 @@ internal static class WatchTests
         var lifecycle = new ScopedServiceProcess(store);
         var listener = new TcpListener(IPAddress.Loopback, 0); listener.Start();
         var port = ((IPEndPoint)listener.LocalEndpoint).Port; listener.Stop();
-        var plan = new ScopedStartPlan(Path.Combine(AppContext.BaseDirectory, "Coquena.Tests.exe"), ["--scoped-health-child", port.ToString()],
+        var plan = new ScopedStartPlan(Path.Combine(AppContext.BaseDirectory, TestPaths.AppHost), ["--scoped-health-child", port.ToString()],
             Path.Combine(root, "fixture.log"), "fixture", new JsonObject(), new JsonArray(),
             new JsonObject { ["host"] = "127.0.0.1", ["port"] = port }, new Uri($"http://127.0.0.1:{port}/health"),
             TimeSpan.FromSeconds(10), TimeSpan.FromMilliseconds(100));

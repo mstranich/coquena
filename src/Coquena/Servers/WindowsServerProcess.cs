@@ -16,8 +16,16 @@ public sealed unsafe partial class WindowsServerProcess : IDisposable
     private readonly SafeFileHandle job;
     private readonly SafeFileHandle lifetime;
     public int Pid { get; }
-    public long Created => Creation(process);
-    public string Executable => Image(process);
+    public long Created => unixExecutable is not null ? unixCreated : Creation(process);
+    public string Executable => unixExecutable ?? Image(process);
+    private readonly string? unixExecutable; private readonly long unixCreated;
+    private Guid unixInstance; private bool unixActivated;
+    private WindowsServerProcess(int pid, long created, string executable, SafeFileHandle handle, Guid instance)
+    {
+        unixInstance = instance;
+        process = handle; thread = new(0, false); job = new(0, false); lifetime = new(0, false);
+        Pid = pid; unixCreated = created; unixExecutable = executable;
+    }
     private WindowsServerProcess(ProcessInfo info, SafeFileHandle jobHandle, SafeFileHandle lifetimeHandle)
     {
         process = new(info.Process, true); thread = new(info.Thread, true);
@@ -27,6 +35,7 @@ public sealed unsafe partial class WindowsServerProcess : IDisposable
 
     public static WindowsServerProcess Create(string executable, string[] arguments, string log, Guid id, string? homeRoot = null, bool newLog = false)
     {
+        if (!OperatingSystem.IsWindows()) { var u = UnixServerProcess.Create(executable, arguments, log, id, homeRoot, newLog); return new(u.Pid, u.Created, u.Executable, u.Handle, id); }
         var job = CreateJobObjectW(0, null);
         if (job.IsInvalid) throw Error(Messages.ServerCreateJob.ToString());
         var lifetime = CreateJobObjectW(0, JobName(id));
@@ -93,6 +102,7 @@ public sealed unsafe partial class WindowsServerProcess : IDisposable
     // job stays attached to router children, with no manager required to own it.
     public void Activate()
     {
+        if (unixExecutable is not null) { unixActivated = true; return; }
         if (ResumeThread(thread) == uint.MaxValue) throw Error(Messages.ServerActivateBackend.ToString());
         ConfigureJob(job, false);
     }
@@ -106,6 +116,7 @@ public sealed unsafe partial class WindowsServerProcess : IDisposable
     // between the check and termination from selecting a different process.
     internal static SafeFileHandle? Verified(InstanceDocument instance, out bool ended)
     {
+        if (!OperatingSystem.IsWindows()) return UnixServerProcess.Verified(instance, out ended);
         ended = false;
         if (instance.ProcessCreated is null || instance.ExecutablePath is null)
             throw new ConfigurationException(Messages.ServerUncertainInstanceIdentityDNoActionOn.Format(instance.InstanceId));
@@ -135,9 +146,10 @@ public sealed unsafe partial class WindowsServerProcess : IDisposable
             handle.Dispose(); throw;
         }
     }
-    internal static bool Exited(SafeFileHandle handle, int milliseconds = 0) => WaitForSingleObject(handle, (uint)milliseconds) == 0;
+    internal static bool Exited(SafeFileHandle handle, int milliseconds = 0) => !OperatingSystem.IsWindows() ? UnixServerProcess.Exited(handle, milliseconds) : WaitForSingleObject(handle, (uint)milliseconds) == 0;
     internal static SafeFileHandle VerifiedGroup(InstanceDocument instance, SafeFileHandle verified)
     {
+        if (!OperatingSystem.IsWindows()) return UnixServerProcess.VerifiedGroup(instance, verified);
         var group = OpenJobObjectW(8 | 4, false, JobName(instance.InstanceId));
         if (group.IsInvalid || !IsProcessInJob(verified, group, out var belongs) || !belongs)
         {
@@ -148,12 +160,14 @@ public sealed unsafe partial class WindowsServerProcess : IDisposable
     }
     internal static bool GroupExited(SafeFileHandle group)
     {
+        if (!OperatingSystem.IsWindows()) return UnixServerProcess.GroupExited(group);
         if (!QueryInformationJobObject(group, 1, out var accounting, (uint)sizeof(JobAccounting), 0))
             throw Error(Messages.ServerQueryInstanceGroup.ToString());
         return accounting.ActiveProcesses == 0;
     }
     internal static void RequireGroupEnded(Guid instanceId)
     {
+        if (!OperatingSystem.IsWindows()) { UnixServerProcess.RequireGroupEnded(instanceId); return; }
         using var group = OpenJobObjectW(4, false, JobName(instanceId));
         if (group.IsInvalid)
         {
@@ -164,10 +178,12 @@ public sealed unsafe partial class WindowsServerProcess : IDisposable
     }
     internal static void ForceGroup(SafeFileHandle group)
     {
+        if (!OperatingSystem.IsWindows()) { UnixServerProcess.ForceGroup(group); return; }
         if (!TerminateJobObject(group, 1)) throw Error(Messages.ServerForceGroupShutdown.ToString());
     }
     internal static long? ObserveMember(int pid, Guid instanceId, bool includeCreation)
     {
+        if (!OperatingSystem.IsWindows()) return UnixServerProcess.ObserveMember(pid, instanceId, includeCreation);
         using var process = OpenProcess(0x1000, false, (uint)pid);
         if (process.IsInvalid) return null;
         using var job = OpenJobObjectW(4, false, JobName(instanceId));
@@ -177,11 +193,13 @@ public sealed unsafe partial class WindowsServerProcess : IDisposable
     }
     internal static int ExitCode(SafeFileHandle handle)
     {
+        if (!OperatingSystem.IsWindows()) return 0;
         if (!GetExitCodeProcess(handle, out var code)) throw Error(Messages.ServerReadOutput.ToString());
         return unchecked((int)code);
     }
     internal static void Force(InstanceDocument instance, SafeFileHandle verified)
     {
+        if (!OperatingSystem.IsWindows()) { UnixServerProcess.Force(instance, verified); return; }
         if (Exited(verified)) return;
         using var job = OpenJobObjectW(8 | 4, false, JobName(instance.InstanceId));
         if (job.IsInvalid) throw new ConfigurationException(Messages.ServerInstanceJobMissingNoForce.ToString());
@@ -200,10 +218,12 @@ public sealed unsafe partial class WindowsServerProcess : IDisposable
     internal static void AcceptInterrupt()
     {
         if (OperatingSystem.IsWindows()) _ = SetConsoleCtrlHandler(0, false);
+        else UnixServerProcess.AcceptInterrupt();
     }
 
     public static int Signal(InstanceDocument instance)
     {
+        if (!OperatingSystem.IsWindows()) return UnixServerProcess.Signal(instance);
         using var verified = Verified(instance, out _);
         if (verified is null) return 0;
         _ = FreeConsole();
@@ -240,7 +260,12 @@ public sealed unsafe partial class WindowsServerProcess : IDisposable
         }
         return result.Append('\\', slashes * 2).Append('"').ToString();
     }
-    public void Dispose() { thread.Dispose(); process.Dispose(); job.Dispose(); lifetime.Dispose(); }
+    public void Dispose()
+    {
+        // Like the staging job on Windows: a backend never activated does not outlive its owner.
+        if (unixExecutable is not null && !unixActivated) UnixServerProcess.KillInstance(unixInstance);
+        thread.Dispose(); process.Dispose(); job.Dispose(); lifetime.Dispose();
+    }
 
     [StructLayout(LayoutKind.Sequential)] private struct Security { public int Size; public nint Descriptor; public int Inherit; }
     [StructLayout(LayoutKind.Sequential)] private struct ProcessInfo { public nint Process, Thread; public uint Pid, ThreadId; }

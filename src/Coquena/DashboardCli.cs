@@ -2824,7 +2824,7 @@ internal static partial class DashboardCli
     {
         var targets = new List<Target>();
         diagnostic = Messages.DashboardNoServicesAnywhere.ToString();
-        if (!OperatingSystem.IsWindows())
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux())
         {
             diagnostic = Messages.DashboardServiceObservationWindowsOnly.ToString();
             return targets;

@@ -104,7 +104,7 @@ public sealed class RecipeUpgrade(ScopeContext context, Action? transferReserved
                 transfers.Create(new(1, guid, observation["kind"]!.GetValue<string>(), name, ms, bs,
                     files.Select((f, i) => new TransferRecord(f.Path, $"downloads/{guid:D}/files/{i}.part", "unused/" + f.Path,
                         0, f.Size, f.Identity, null, null, "pending")).ToArray(), "pending", "transfer", DateTimeOffset.UtcNow, null),
-                    "automatic", backend ? ["llama-server.exe"] : null, beforeCreate: op =>
+                    "automatic", backend ? [BackendCatalog.ServerFile(bs!.Platform)] : null, beforeCreate: op =>
                     {
                         current = store.Read(); var docs = RecipeRegistry.Next(current);
                         var batch = docs[Plans]["data"]!["upgrades"]![id]!;
@@ -228,7 +228,7 @@ public sealed class RecipeUpgrade(ScopeContext context, Action? transferReserved
         var installations = resource["installations"]!.AsArray();
         if (!installations.Any(i => i!["installation-id"]!.GetValue<string>() == candidate["installation-id"]!.GetValue<string>())) installations.Add(candidate.DeepClone());
         var backend = request.Kind == "backend";
-        var entryFile = backend ? "llama-server.exe" : candidate["files"]![0]!["path"]!.GetValue<string>();
+        var entryFile = backend ? BackendCatalog.ServerFile(o["proposed"]!["platform"]!.GetValue<string>()) : candidate["files"]![0]!["path"]!.GetValue<string>();
         var path = context.PathFor(candidate["location"]!.GetValue<string>() + "/" + entryFile);
         var resolution = new JsonObject { ["origin"] = backend ? "official" : "hugging-face", ["selection"] = o["proposed"]!.DeepClone(),
             ["artifacts"] = new JsonArray(candidate["files"]!.AsArray().Select(f => (JsonNode)new JsonObject {

@@ -303,7 +303,7 @@ internal static class DownloadTests
             Check(File.ReadAllText(home.PathFor("logs/transactions.jsonl")).Contains(cancelled.Id.ToString()));
             Check(File.ReadAllText(home.PathFor("logs/transactions.jsonl")).Contains("\"result\":0"));
             var cleanupFailure = Partial();
-            using (var occupied = new FileStream(home.PathFor(cleanupFailure.Files[0].PartialPath), FileMode.Open, FileAccess.Read, FileShare.None))
+            using (var occupied = TestLock.Hold(home.PathFor(cleanupFailure.Files[0].PartialPath)))
             {
                 try { await manager.ControlAsync(cleanupFailure.Id, true); throw new Exception("cleanup failure ignored"); }
                 catch (DownloadException e) { Check(e.Code == "cleanup-pending"); }

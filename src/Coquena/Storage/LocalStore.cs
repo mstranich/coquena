@@ -116,7 +116,7 @@ public sealed partial class LocalStore
                 {
                     try { File.Replace(temporary, path, null); break; }
                     catch (IOException error) when (OperatingSystem.IsWindows() &&
-                        (error.HResult & 0xffff) is 32 or 33 or 1175 && attempt < 4)
+                        (Home.SharingViolation(error) || (error.HResult & 0xffff) is 1175) && attempt < 4)
                     {
                         if (cancellation.WaitHandle.WaitOne(25 << attempt)) cancellation.ThrowIfCancellationRequested();
                         home.CheckPath(path);
@@ -239,7 +239,7 @@ public sealed partial class LocalStore
             cancellation.ThrowIfCancellationRequested();
             var path = home.PathFor(IsScoped ? "local/transfer-writer.lock" : ".writer.lock");
             try { return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
-            catch (IOException error) when ((error.HResult & 0xffff) is 32 or 33)
+            catch (IOException error) when (Home.SharingViolation(error))
             {
                 if (watch.ElapsedMilliseconds >= 3000)
                     throw new StorageException("writer-busy", Messages.StorageAnotherWriterKeepsHomeBusySLimit.ToString(), inner: error);

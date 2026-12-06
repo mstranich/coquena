@@ -59,7 +59,7 @@ internal static class DashboardProjectTests
 
     public static async Task Run(Action<bool, string> check)
     {
-        var root = Path.Combine("D:/tmp", "coquena-dashboard-project-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(TestPaths.Base, "coquena-dashboard-project-" + Guid.NewGuid().ToString("N"));
         var directory = Path.Combine(root, "folder-name");
         Directory.CreateDirectory(directory);
         var home = new Home(Path.Combine(root, "home"));

@@ -31,6 +31,7 @@ public static partial class BackendCatalog
     private static partial Regex PlatformPattern();
 
     // Platform is operating system and architecture; the build host named in an artifact is provenance.
+    public static string ServerFile(string platform) => platform.StartsWith("win-", StringComparison.Ordinal) ? "llama-server.exe" : "llama-server";
     public static bool KnownPlatform(string? platform) => platform is not null && PlatformPattern().IsMatch(platform);
     // This machine's platform first; another platform's entries only when there is nothing native.
     public static T[] PreferNative<T>(IEnumerable<T> items, Func<T, string> platform)

@@ -46,7 +46,7 @@ internal static class ScopedModelTests
         var other = new ScopedModels(ScopeContext.Project(Path.Combine(otherRoot, "coquena.yaml")));
         Check(other.List().Count == 0, "scope isolation");
         var neighbor = Path.Combine(Path.GetDirectoryName(path)!, "user.txt"); File.WriteAllText(neighbor, "keep");
-        using (var held = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+        using (var held = TestLock.Hold(path, FileShare.Read))
         {
             var partial = models.Remove(first.ResourceId, false);
             Check(!partial.Complete && models.List().Count == 1, "locked file keeps pending withdrawal");
