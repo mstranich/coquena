@@ -13,7 +13,7 @@ internal static class TestPaths
         var text = File.ReadAllText($"/proc/{process.Id}/stat");
         return long.Parse(text[(text.LastIndexOf(')') + 2)..].Split(' ')[19]);
     }
-    internal static string Base => OperatingSystem.IsWindows() ? "D:/tmp" : "/tmp";
+    internal static string Base => OperatingSystem.IsWindows() ? @"D:\tmp" : "/tmp";
 }
 
 // Windows refuses to delete or rename a file another handle holds open. Unix has no such
