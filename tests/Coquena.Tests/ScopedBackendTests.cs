@@ -127,11 +127,12 @@ internal static class ScopedBackendTests
             "unprotect preserves files and intent references");
 
         var warnings = new List<string>(); calls = fixture.Calls;
-        await Expect("backend-incompatible", () => manager.PrepareAsync(own.ServiceId, new("b1", "cuda@13"), a.Base, hardware, fixture, warning: warnings.Add));
-        Check(fixture.Calls == calls && warnings.Any(w => w.StartsWith(Messages.BackendIncompatibleDiagnostic.Format(""), StringComparison.Ordinal)), "driver incompatibility stops before transfer");
-        var forced = await manager.PrepareAsync(own.ServiceId, new("b1", "cuda@13"), a.Base, hardware, fixture, true, warnings.Add);
-        Check(forced.Variant == "cuda@13" && warnings.Any(w => w.Contains("--force")) && File.Exists(first.Executable), "force retains requested family, warning and previous revision");
-        await Expect("backend-incompatible", () => manager.PrepareAsync(own.ServiceId, new("b1", "cuda@13"), a.Base, hardware, fixture));
+        var incompatible = await manager.PrepareAsync(own.ServiceId, new("b1", "cuda@13"), a.Base, hardware, fixture, warning: warnings.Add);
+        Check(incompatible.Variant == "cuda@13" && fixture.Calls > calls && warnings.Count > 0,
+            "driver incompatibility warns and continues without force");
+        warnings.Clear();
+        var reusedIncompatible = await manager.PrepareAsync(own.ServiceId, new("b1", "cuda@13"), a.Base, hardware, fixture, warning: warnings.Add);
+        Check(reusedIncompatible.InstallationId == incompatible.InstallationId && File.Exists(first.Executable), "incompatible install is reused and keeps the previous revision");
         await manager.PrepareAsync(own.ServiceId, new("b1", "vulkan"), a.Base, hardware, fixture);
         var unknownFixture = new Fixture(); unknownFixture.Add("b1", "cuda@12");
         var unknown = new ScopedBackends(a, unknownFixture.Resolve, Probe);
@@ -183,21 +184,20 @@ internal static class ScopedBackendTests
         Check(BackendIntent.FromRecipe(composed) == new BackendIntent(Executable: "./external.exe"), "override replaces entire backend");
         using var output = new StringWriter(); using var error = new StringWriter();
         Check(ScopedBackendCli.Run(["download", "--version", "b1", "--variant", "cuda@13", "--base", b.Base], output, error,
-            () => hardware, fixture.Resolve, fixture, Probe) == 5, "CLI returns hardware code");
+            () => hardware, fixture.Resolve, fixture, Probe) == 0 && error.ToString().Length > 0, "CLI warns about hardware without stopping");
         Check(ScopedBackendCli.Run(["download", "--version", "b1", "--variant", "cuda@13", "--base", b.Base, "--force"], output, error,
-            () => hardware, fixture.Resolve, fixture, Probe) == 0, "CLI force is explicit");
+            () => hardware, fixture.Resolve, fixture, Probe) == 0, "CLI force remains accepted");
         Check(new ScopeStore(b).Read().Documents["local/recipes.json"]["data"]!["recipes"]![0]!["entities"]![0]!["instance"]!.ToJsonString() == instanceBefore,
             "candidate preparation preserves registered active process snapshot");
         var resumeTransfers = new ScopeTransfers(b);
-        var resumeCandidate = (await fixture.Resolve(hardware, "cuda@13", "b1", default)).Selected!;
         var resumeId = Guid.NewGuid();
-        var resumeFiles = resumeCandidate.Artifacts.Select(f => new RemoteFile(f.Name, f.Size)).ToArray();
-        var stopped = resumeTransfers.Create(new(1, resumeId, "backend", "ggml/cuda@13:b1", null,
-            new("ggml", "b1", "cuda", "cuda@13", "win-x64", resumeFiles), resumeFiles.Select((f, i) =>
+        var resumeFiles = new[] { new RemoteFile("llama-b1-bin-ubuntu-vulkan-x64.tar.gz", 238) };
+        var stopped = resumeTransfers.Create(new(1, resumeId, "backend", "ggml/vulkan:b1", null,
+            new("ggml", "b1", "vulkan", "vulkan", "linux-x64", resumeFiles), resumeFiles.Select((f, i) =>
                 new TransferRecord(f.Path, $"downloads/{resumeId:D}/files/{i}.part", "backends/unused", 0, f.Size, null, null, null, "pending")).ToArray(),
             "pending", "transfer", DateTimeOffset.UtcNow, null), requiredFiles: ["llama-server.exe"]);
         Check(ScopeDownloadCli.Run(["resume", resumeId.ToString("D"), "--base", b.Base], output, error, () => hardware) == 5 &&
-            resumeTransfers.Downloads.Status(stopped.Id).State == "pending", "resume cannot bypass hardware gate or alter pending bytes");
+            resumeTransfers.Downloads.Status(stopped.Id).State == "pending", "resume cannot bypass platform gate or alter pending bytes");
         var bad = Project(Path.Combine(root, "bad-version")); var badFixture = new Fixture();
         badFixture.Add("b1", "cpu"); var invalidVersion = new ScopedBackends(bad, badFixture.Resolve, (_, _) => Task.FromResult("not an official version"));
         await Expect("invalid-server-version", () => invalidVersion.DownloadAsync(new("b1", "cpu"), hardware, badFixture, force: true));
