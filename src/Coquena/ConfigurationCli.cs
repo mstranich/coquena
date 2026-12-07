@@ -26,6 +26,15 @@ public static class ConfigurationCli
                     output.WriteLine(Messages.UpdateCheckShow.Format(manager.UpdateCheck() ? Messages.UpdateCheckOn : Messages.UpdateCheckOff));
                     return 0;
                 }
+                // config tui-colors show | set <auto|16|truecolor> | unset
+                if (args is ["tui-colors", ..])
+                {
+                    if (args is not (["tui-colors", "show" or "unset"] or ["tui-colors", "set", "auto" or "16" or "truecolor"])) Invalid();
+                    manager ??= new(Home.Resolve());
+                    if (args[1] != "show") manager.SetTuiColors(args[1] == "unset" || args[2] == "auto" ? null : args[2]);
+                    output.WriteLine(Messages.TuiColorsShow.Format(DashboardCli.ColorModeName(manager.TuiColors())));
+                    return 0;
+                }
                 if (args.Length >= 1 && args[0] == "observer-retry")
                 {
                     if (!(args.Length == 2 && args[1] is "show" or "unset" || args.Length == 4 && args[1] == "set")) Invalid();

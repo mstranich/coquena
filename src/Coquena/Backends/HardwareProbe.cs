@@ -30,7 +30,7 @@ public static unsafe partial class HardwareProbe
         if (OperatingSystem.IsWindows()) return Windows(arch, cudaIds, vulkanIds);
         if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) return Unix(cudaIds, vulkanIds);
         return new(HostPlatform, RuntimeInformation.OSDescription,
-            null, [], null, [], new("unknown", Messages.DiagnosticsCUDAProbingIsOnlyImplementedOnWindows.Data()), new("unknown", Messages.DiagnosticsVulkanProbingIsOnlyImplementedOnWindows.Data()));
+            null, [], null, [], new("unknown", Messages.DiagnosticsCUDAProbingNotAvailableOnThisSystem.Data()), new("unknown", Messages.DiagnosticsVulkanProbingNotAvailableOnThisSystem.Data()));
     }
 
     // Same CUDA and Vulkan loaders as Windows, found by their Unix names; a missing library is "unknown", never "incompatible".
@@ -59,6 +59,11 @@ public static unsafe partial class HardwareProbe
                 if (model?.Split(':', 2) is [_, var name]) cpu = name.Trim();
                 var total = File.ReadLines("/proc/meminfo").FirstOrDefault(l => l.StartsWith("MemTotal:", StringComparison.Ordinal));
                 if (total is not null && ulong.TryParse(total.Split(' ', StringSplitOptions.RemoveEmptyEntries)[1], out var kib)) ram = kib * 1024;
+            }
+            else if (OperatingSystem.IsMacOS())
+            {
+                if (Observation.MacSystemMetrics.Text("machdep.cpu.brand_string") is { Length: > 0 } name) cpu = name;
+                ram = Observation.MacSystemMetrics.UInt64("hw.memsize");
             }
         }
         catch (Exception e) when (e is UnauthorizedAccessException or IOException or FormatException or IndexOutOfRangeException) { }

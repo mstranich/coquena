@@ -96,6 +96,44 @@ internal static partial class DashboardCli
         }
     }
 
+    // The palette is RGB and Terminal.Gui writes it as 24-bit sequences, which a terminal without
+    // them (macOS Terminal) misreads as other attributes. Without declared 24-bit support the TUI
+    // uses its 16-color palette; Windows consoles have it. COQUENA_COLOR, then `config tui-colors`,
+    // decide instead. Origin: "environment", "configuration" or "terminal".
+    internal sealed record ColorMode(bool Ansi16, string Origin);
+
+    // The mode this TUI session started with; a new choice applies when the TUI restarts.
+    internal static ColorMode Colors { get; private set; } = new(false, "terminal");
+
+    internal static ColorMode ChooseColors(string? environment, string? configured, Terminal.Gui.Drivers.ColorCapabilityLevel? detected, bool windows) =>
+        environment?.Trim().ToLowerInvariant() switch
+        {
+            "16" => new(true, "environment"),
+            "truecolor" or "24bit" => new(false, "environment"),
+            _ => configured switch
+            {
+                "16" => new(true, "configuration"),
+                "truecolor" => new(false, "configuration"),
+                _ => new(!windows && detected is { } level && level < Terminal.Gui.Drivers.ColorCapabilityLevel.TrueColor, "terminal")
+            }
+        };
+
+    internal static string ColorModeName(string? setting) => setting switch
+    {
+        "16" => Messages.TuiColors16.ToString(),
+        "truecolor" => Messages.TuiColorsTrueColor.ToString(),
+        _ => Messages.TuiColorsAuto.ToString()
+    };
+
+    internal static string ColorModeInUse(ColorMode mode) => Messages.TuiColorsInUse.Format(
+        mode.Ansi16 ? Messages.TuiColors16 : Messages.TuiColorsTrueColor,
+        mode.Origin switch
+        {
+            "environment" => Messages.TuiColorsFromEnvironment,
+            "configuration" => Messages.TuiColorsFromConfiguration,
+            _ => Messages.TuiColorsFromTerminal
+        });
+
     // Zones of the preview (docs/design/tui): tabs (row 0), a 23-column tree, the page on the
     // right, the service log under En vivo and the hardware bar (last two rows). Every page but
     // Configuración is drawn as markup rows; management actions capture their selected scope.
@@ -111,6 +149,14 @@ internal static partial class DashboardCli
         using var app = Application.Create().Init();
         var consoleOut = Console.Out; // Notices ring the terminal bell through it.
         var useColor = string.IsNullOrEmpty(Environment.GetEnvironmentVariable("NO_COLOR"));
+        string? configuredColors = null;
+        try { configuredColors = preferences.TuiColors(); }
+        catch (Exception error) when (ServiceObservation.ObservationError(error)) { }
+        if (app.Driver is { } driver)
+        {
+            Colors = ChooseColors(Environment.GetEnvironmentVariable("COQUENA_COLOR"), configuredColors, driver.ColorCapabilities?.Capability, OperatingSystem.IsWindows());
+            if (Colors.Ansi16) driver.Force16Colors = true;
+        }
         Palette.Ansi16 = app.Driver?.Force16Colors == true;
         using var window = new Window { BorderStyle = LineStyle.None };
 
@@ -2824,9 +2870,9 @@ internal static partial class DashboardCli
     {
         var targets = new List<Target>();
         diagnostic = Messages.DashboardNoServicesAnywhere.ToString();
-        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux())
+        if (!Servers.ServerPlatform.Supervised)
         {
-            diagnostic = Messages.DashboardServiceObservationWindowsOnly.ToString();
+            diagnostic = Messages.DashboardServiceObservationNotAvailableOnThisSystem.ToString();
             return targets;
         }
         var errors = new List<string>();

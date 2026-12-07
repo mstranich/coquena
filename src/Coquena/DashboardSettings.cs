@@ -27,7 +27,7 @@ internal static partial class DashboardCli
         private readonly Field models, backends, initial, maximum, interval, retention;
         private readonly Label status, tuiStatus;
         private readonly View resourceRows;
-        private readonly Button language;
+        private readonly Button language, colors;
         private readonly List<CheckBox> resourceBoxes = [];
         private int shownGpus = -1;
         private Task? directoryChange;
@@ -79,7 +79,10 @@ internal static partial class DashboardCli
             FilterLogs = new CheckBox { X = 2, Y = 1, Text = Messages.SettingsHideMonitoring };
             Heading(Tui, 3, Messages.SettingsBottomBar);
             resourceRows = new View { X = 2, Y = 4, Width = Dim.Fill(), Height = 6 };
-            tuiStatus = new Label { X = 1, Y = 11, Width = Dim.Fill(1), Height = 2 };
+            Heading(Tui, 11, Messages.SettingsColors);
+            colors = Button(Tui, 2, 12, ColorsLabel(), ChooseColors);
+            Text(Tui, Pos.Right(colors) + 2, 12, ColorModeInUse(DashboardCli.Colors), Palette.Muted);
+            tuiStatus = new Label { X = 1, Y = 14, Width = Dim.Fill(1), Height = 2 };
             Tui.Add(FilterLogs, resourceRows, tuiStatus);
             FilterLogs.ValueChanging += (_, change) =>
             {
@@ -163,6 +166,32 @@ internal static partial class DashboardCli
                 resourceRows.Add(box);
             }
             if (gpus == 0) resourceRows.Add(new Label { Y = 1, Text = Messages.SettingsGpuNoData });
+        }
+
+        private string ColorsLabel()
+        {
+            string? setting = null;
+            try { setting = manager.TuiColors(); }
+            catch (Exception error) when (Expected(error)) { }
+            return " " + ColorModeName(setting) + " ";
+        }
+
+        // Saved at once, like the language; the session keeps its colors until the TUI restarts.
+        private void ChooseColors()
+        {
+            string?[] modes = [null, "16", "truecolor"];
+            string? setting = null;
+            try { setting = manager.TuiColors(); }
+            catch (Exception error) when (Expected(error)) { }
+            var current = Array.IndexOf(modes, setting);
+            if (DropDown(app, modes.Select(ColorModeName).ToArray(), Math.Max(0, current), current, colors) is not { } chosen || chosen == current) return;
+            try
+            {
+                manager.SetTuiColors(modes[chosen]);
+                colors.Text = ColorsLabel();
+                Tell(tuiStatus, Messages.TuiColorsSaved.Format(ColorModeName(modes[chosen])), false);
+            }
+            catch (Exception error) when (Expected(error)) { Tell(tuiStatus, Messages.SettingsPreferenceNotSaved.Format(error.Message), true); }
         }
 
         // Configured language, as `config language show`: auto shows the language it resolves to.
@@ -353,7 +382,9 @@ internal static partial class DashboardCli
 
         private void Heading(View parent, int row, string text) => Text(parent, 1, row, text, Palette.Muted);
 
-        private void Text(View parent, int x, int row, string text, Color foreground)
+        private void Text(View parent, int x, int row, string text, Color foreground) => Text(parent, Pos.Absolute(x), row, text, foreground);
+
+        private void Text(View parent, Pos x, int row, string text, Color foreground)
         {
             var label = new Label { X = x, Y = row, Text = text };
             if (color) Paint(label, foreground, Palette.Base);

@@ -260,6 +260,11 @@ marcadores distintos, se rechaza entero. Si no se puede cargar el idioma elegido
 se avisa, se usa inglés y se conserva la preferencia.
 
 Los códigos, identificadores, claves de datos y salida JSON no se traducen.
+
+`config tui-colors show|set <auto|16|truecolor>|unset` elige los colores de la TUI.
+`auto`, el valor predeterminado, sigue lo que declara la terminal; `set auto` equivale
+a `unset`. `COQUENA_COLOR` tiene prioridad sobre la preferencia. Como el idioma, la
+elección se aplica al iniciar la TUI.
 Los diagnósticos persistidos conservan códigos y datos; la redacción se realiza
 al mostrarlos. El contenido de recetas y los logs técnicos conservan su idioma.
 Las descripciones propias predeterminadas de Coquena son traducibles; las

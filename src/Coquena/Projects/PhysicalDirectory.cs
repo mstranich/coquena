@@ -48,7 +48,13 @@ internal static partial class PhysicalDirectory
     private static unsafe DirectoryIdentity ReadUnix(string path)
     {
         var buffer = stackalloc byte[512];
-        if (UnixStat(Path.GetFullPath(path), buffer) != 0)
+        var full = Path.GetFullPath(path);
+        // macOS on Intel keeps the 32-bit-inode struct under plain `stat`; the 64-bit inode layout this code reads
+        // lives under `stat$INODE64`. Apple Silicon and Linux only have the 64-bit layout under `stat`.
+        var failed = OperatingSystem.IsMacOS() && RuntimeInformation.ProcessArchitecture == Architecture.X64
+            ? UnixStatInode64(full, buffer) != 0
+            : UnixStat(full, buffer) != 0;
+        if (failed)
             throw new StorageException("directory-identity-unavailable", Messages.ProjectDirectoryIdentityUnverified.ToString(),
                 inner: new Win32Exception(Marshal.GetLastPInvokeError()));
         var volume = OperatingSystem.IsMacOS() ? *(uint*)buffer : *(ulong*)buffer;
@@ -56,6 +62,8 @@ internal static partial class PhysicalDirectory
     }
     [LibraryImport("libc", EntryPoint = "stat", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
     private static unsafe partial int UnixStat(string path, byte* buffer);
+    [LibraryImport("libc", EntryPoint = "stat$INODE64", SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    private static unsafe partial int UnixStatInode64(string path, byte* buffer);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Identity { public ulong Volume; public ulong Low; public ulong High; }

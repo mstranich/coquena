@@ -50,6 +50,7 @@ public static partial class Messages
     public static readonly Text ValidationInvalidReconnectionInitialMaximumSeconds = new("Invalid reconnection: 1 \u003C= initial \u003C= maximum \u003C= 3600 seconds.");
     public static readonly Text ValidationInvalidHiddenBarResources = new("Invalid hidden bar resources.");
     public static readonly Text ValidationInvalidLanguage = new("Invalid language.");
+    public static readonly Text ValidationInvalidTuiColors = new("Invalid TUI colors: use 16 or truecolor.");
     public static readonly Text ValidationInvalidRetention = new("Invalid retention.");
     public static readonly Text ValidationInvalidBackendOwnership = new("Invalid backend ownership.");
     public static readonly Text ValidationPhysicalRemovalOnlyAllowedForManagedResources = new("Physical removal only allowed for managed resources.");

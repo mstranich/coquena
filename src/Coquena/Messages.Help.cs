@@ -211,6 +211,8 @@ public static partial class Messages
             External languages: COQUENA_HOME/languages/<code>.json
           config update-check show|set <on|off>|unset  New versions
             One daily GitHub query; COQUENA_NO_UPDATE_CHECK=1 turns it off
+          config tui-colors show|set <auto|16|truecolor>|unset  TUI colors
+            Auto follows the terminal; COQUENA_COLOR takes precedence
           config observer-retry show|unset  Query/reset reconnection (1..30 s)
           config observer-retry set <initial-s> <maximum-s>
                                            Exponential backoff, at most 3600 s

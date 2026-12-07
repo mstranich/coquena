@@ -50,7 +50,6 @@ public static partial class Messages
     public static readonly Text StorageDefaultRemovalMustClearItsDesignation = new("Default removal must clear its designation.");
     public static readonly Text StorageThereIsAPendingServerRemoval = new("There is a pending server removal.");
     public static readonly Text StorageRemovalDesignationReadAgain = new("Removal and designation published together; read again before retrying. Checkpoint or audit pending.");
-    public static readonly Text StoragePublicationByIdentityRequiresWindows = new("Publication by identity requires Windows.");
     public static readonly Text StorageFileIdentityUnverified = new("Could not verify file identity; publication unconfirmed.");
     public static readonly Text StorageInsufficientAccessDetail = new("Insufficient access to {0} {1}: {2}");
     public static readonly Text StorageActionOverwrite = new("overwrite");

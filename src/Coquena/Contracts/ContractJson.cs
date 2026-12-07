@@ -213,6 +213,7 @@ public static class ContractValidation
             value.HiddenBarResources.Distinct(StringComparer.Ordinal).Count() == value.HiddenBarResources.Length &&
             value.HiddenBarResources.All(BarResource), Messages.ValidationInvalidHiddenBarResources.ToString());
         Require(value.Language is null || Localization.ValidCode(value.Language), Messages.ValidationInvalidLanguage.ToString());
+        Require(value.TuiColors is null or "16" or "truecolor", Messages.ValidationInvalidTuiColors.ToString());
         if (value.DefaultServerId.HasValue) Id(value.DefaultServerId.Value);
         Selection(value.DefaultBackend);
         Require(value.BackendRetention is not null && value.BackendRetention.MaxBuilds >= 1, Messages.ValidationInvalidRetention.ToString());

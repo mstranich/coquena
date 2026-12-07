@@ -147,6 +147,10 @@ public sealed class ConfigurationManager(Home home, LocalStore? storage = null)
     public bool UpdateCheck() => Config().UpdateCheck ?? true;
     public void SetUpdateCheck(bool? enabled) => store.Update(DocumentKind.Config, Json.ConfigDocument, ContractValidation.Config,
         old => (old ?? new(1, null, null, new(5))) with { UpdateCheck = enabled == false ? false : null });
+    // null means auto: the TUI follows what the terminal declares.
+    public string? TuiColors() => Config().TuiColors;
+    public void SetTuiColors(string? mode) => store.Update(DocumentKind.Config, Json.ConfigDocument, ContractValidation.Config,
+        old => (old ?? new(1, null, null, new(5))) with { TuiColors = mode });
     public bool FilterMonitoringLogs() => Config().FilterMonitoringLogs ?? true;
     public void SetFilterMonitoringLogs(bool enabled) => store.Update(DocumentKind.Config, Json.ConfigDocument, ContractValidation.Config,
         old => (old ?? new(1, null, null, new(5))) with { FilterMonitoringLogs = enabled ? null : false });

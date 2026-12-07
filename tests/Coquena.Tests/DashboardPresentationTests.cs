@@ -47,5 +47,18 @@ internal static class DashboardPresentationTests
              new("ram.private-commit", 1024, "bytes", "fixture", "instance", now)], [], [], false);
         check(DashboardPresentation.Process(snapshot, now) == "RAM 0M",
             "process summary expires each sample independently and omits the stale one");
+        const Terminal.Gui.Drivers.ColorCapabilityLevel TrueColor = Terminal.Gui.Drivers.ColorCapabilityLevel.TrueColor,
+            Colors256 = Terminal.Gui.Drivers.ColorCapabilityLevel.Colors256;
+        check(DashboardCli.ChooseColors(null, null, Colors256, windows: false) == new DashboardCli.ColorMode(true, "terminal") &&
+            !DashboardCli.ChooseColors(null, null, TrueColor, windows: false).Ansi16,
+            "a terminal without declared 24-bit color gets the 16-color palette");
+        check(!DashboardCli.ChooseColors(null, null, Colors256, windows: true).Ansi16 && !DashboardCli.ChooseColors(null, null, null, windows: false).Ansi16,
+            "Windows consoles and undetected terminals keep the full palette");
+        check(DashboardCli.ChooseColors(null, "16", TrueColor, windows: true) == new DashboardCli.ColorMode(true, "configuration") &&
+            DashboardCli.ChooseColors(null, "truecolor", Colors256, windows: false) == new DashboardCli.ColorMode(false, "configuration"),
+            "config tui-colors decides over detection");
+        check(DashboardCli.ChooseColors(" TrueColor ", "16", Colors256, windows: false) == new DashboardCli.ColorMode(false, "environment") &&
+            DashboardCli.ChooseColors("16", "truecolor", TrueColor, windows: true) == new DashboardCli.ColorMode(true, "environment"),
+            "COQUENA_COLOR decides over the configuration");
     }
 }

@@ -309,7 +309,7 @@ public sealed class ResourceCleanup(ScopeContext context, Home home)
     // Only a verified end frees the run: an identity that cannot be checked keeps it.
     private static bool Ended(JsonNode? active)
     {
-        if (!(OperatingSystem.IsWindows() || OperatingSystem.IsLinux()) || active is not JsonObject data || data["service-id"]?.GetValue<string>() is not string service) return false;
+        if (!Servers.ServerPlatform.Supervised || active is not JsonObject data || data["service-id"]?.GetValue<string>() is not string service) return false;
         try
         {
             using var handle = Coquena.Servers.WindowsServerProcess.Verified(Coquena.Observation.ServiceObservation.Identity(service, data), out var ended);

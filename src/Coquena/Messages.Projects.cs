@@ -28,7 +28,6 @@ public static partial class Messages
     public static readonly Text ProjectCouldNotOpenManagedFileForRemoval = new("Could not open managed file for removal.");
     public static readonly Text ProjectFileIdentityDoesNotMatchItsPublication = new("File identity does not match its publication.");
     public static readonly Text ProjectCouldNotRemoveManagedFile = new("Could not remove managed file.");
-    public static readonly Text ProjectIdentityRequiresWindows = new("Project identity requires Windows.");
     public static readonly Text ProjectDirectoryIdentityUnverified = new("Could not verify physical directory identity.");
     public static readonly Text ProjectInvalidDocumentPreserved = new("Invalid project document; preserved without overwrite.");
     public static readonly Text ProjectImportRequiresGlobalScope = new("Import requires global scope.");

@@ -45,10 +45,10 @@ public static class ObservationCli
                 }
                 catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { throw; }
                 catch (Exception e) when (ServiceObservation.ObservationError(e)) { error.WriteLine(Messages.HardwareUnavailable.Format(e.Message)); }
-                if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux())
+                if (!Servers.ServerPlatform.Supervised)
                 {
                     if (watch) return WatchAsync([], output, cancellation.Token, interval: interval).GetAwaiter().GetResult();
-                    output.WriteLine(Messages.PsLinuxServices);
+                    output.WriteLine(Messages.PsServicesNotAvailableOnThisSystem);
                     return 0;
                 }
                 var home = Home.Resolve(); var targets = new List<(ScopeStore Store, ServiceIdentity Service, RecipeSelection? Selection)>();

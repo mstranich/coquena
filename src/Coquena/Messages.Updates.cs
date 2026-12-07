@@ -33,4 +33,13 @@ public static partial class Messages
     public static readonly Text UpdateCheckShow = new("Checking for new Coquena versions: {0}.");
     public static readonly Text UpdateCheckOn = new("on");
     public static readonly Text UpdateCheckOff = new("off");
+    public static readonly Text TuiColorsShow = new("TUI colors: {0}.");
+    public static readonly Text TuiColorsAuto = new("auto");
+    public static readonly Text TuiColors16 = new("16 colors");
+    public static readonly Text TuiColorsTrueColor = new("24-bit color");
+    public static readonly Text TuiColorsInUse = new("In use: {0} ({1}).");
+    public static readonly Text TuiColorsFromEnvironment = new("COQUENA_COLOR");
+    public static readonly Text TuiColorsFromConfiguration = new("configuration");
+    public static readonly Text TuiColorsFromTerminal = new("detected in the terminal");
+    public static readonly Text TuiColorsSaved = new("Colors: {0}. Applies when the TUI restarts.");
 }

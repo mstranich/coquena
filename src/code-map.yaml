@@ -158,6 +158,7 @@ features:
       - src/Coquena/Observation/WindowsSystemMetrics.cs
       - src/Coquena/Observation/WindowsGpuInventory.cs
       - src/Coquena/Observation/LinuxSystemMetrics.cs
+      - src/Coquena/Observation/MacSystemMetrics.cs
       - src/Coquena/Observation/InstanceProbe.cs
       - src/Coquena/Observation/ServiceObservation.cs
       - src/Coquena/Servers/WindowsInstanceMetrics.cs
@@ -358,6 +359,8 @@ features:
       - src/Coquena/Servers/ScopedServiceSnapshot.cs
       - src/Coquena/Servers/WindowsServerProcess.cs
       - src/Coquena/Servers/UnixServerProcess.cs
+      - src/Coquena/Servers/MacProcess.cs
+      - src/Coquena/Servers/ServerPlatform.cs
       - src/Coquena/Servers/WindowsListeningPorts.cs
       - src/Coquena/Projects/RecipeRegistry.cs
       - src/Coquena/Projects/CombinationPreparation.cs

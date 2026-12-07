@@ -19,7 +19,8 @@ public interface ISystemMetrics
 public static class SystemMetrics
 {
     public static ISystemMetrics Create() => OperatingSystem.IsWindows() ? new WindowsSystemMetrics() :
-        OperatingSystem.IsLinux() ? new LinuxSystemMetrics() : new UnsupportedSystemMetrics();
+        OperatingSystem.IsLinux() ? new LinuxSystemMetrics() :
+        OperatingSystem.IsMacOS() ? new MacSystemMetrics() : new UnsupportedSystemMetrics();
 
     private sealed class UnsupportedSystemMetrics : ISystemMetrics
     {

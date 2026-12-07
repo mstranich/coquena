@@ -37,7 +37,7 @@ public static partial class Messages
     public static readonly Text NoneFeminine = new("none");
     public static readonly Text PsUsage = new("Use ps [-w|--watch [--interval <s>]] with a valid service selection.");
     public static readonly Text HardwareUnavailable = new("Hardware not available: {0}");
-    public static readonly Text PsLinuxServices = new("Services: persisted identity only supported on Windows; PID/API are not queried from Linux.");
+    public static readonly Text PsServicesNotAvailableOnThisSystem = new("Services: process queries are not available on this system.");
     public static string PresetState(string state) => state switch { "loaded" => PresetLoaded, "unloaded" => PresetUnloaded, _ => state };
     internal static readonly Text PresetLoaded = new("loaded");
     internal static readonly Text PresetUnloaded = new("published, not loaded");

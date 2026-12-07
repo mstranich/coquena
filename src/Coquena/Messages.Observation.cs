@@ -2,7 +2,7 @@ namespace Coquena;
 
 public static partial class Messages
 {
-    public static readonly Text ObservationServiceIdentityWindowsOnly = new("Persisted service identity format requires Windows; hardware provider is independent.");
+    public static readonly Text ObservationServiceIdentityNotAvailableOnThisSystem = new("Service identity verification is not available on this system; the hardware provider is independent.");
     public static readonly Text ObservationCounterReset = new("Counter reset.");
     public static readonly Text ObservationMembersChangedNoPartialSum = new("Members changed or access unavailable; no partial sum.");
     public static readonly Text ObservationNoVerifiedPerInstanceSourceQueryShared = new("No verified per-instance source; query shared hardware per device.");

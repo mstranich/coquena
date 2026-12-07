@@ -123,8 +123,13 @@ acompañados de texto. Las zonas se distinguen por fondo (base para contenido,
 superficie para navegación y hardware, tarjeta para títulos), sin bordes ni
 líneas. Los botones se distinguen por fondo y texto, con turquesa al enfocar.
 En 16 colores se usan rojo para selección, cian para foco, verde para éxito,
-azul para prompt y amarillo para generación; los estados conservan etiquetas.
+azul para prompt y amarillo para generación; los botones, gris claro con texto
+negro sobre tarjetas gris oscuro; los estados conservan etiquetas.
 `NO_COLOR` conserva toda la jerarquía textual y las mismas acciones.
+La paleta completa requiere color de 24 bits: si la terminal no lo declara
+(`COLORTERM=truecolor`, Windows Terminal o la consola de Windows), la TUI usa
+16 colores. [config tui-colors](comandos.md#config) o `COQUENA_COLOR`, que tiene
+prioridad, fijan el modo. Configuración muestra el modo en uso y su origen.
 
 El mínimo de diseño es 80×24. Al aumentar la terminal, el espacio adicional va
 a contenido, gráficas, tablas y logs; la cabecera y las dos filas de hardware

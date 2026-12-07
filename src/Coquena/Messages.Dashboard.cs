@@ -5,6 +5,7 @@ public static partial class Messages
     public static readonly Text TuiChatChooseServicePreset = new("Choose a service \u203A preset to start a test.");
     public static readonly Text ChatInputHint = new("Write a message. Enter sends \u00B7 Shift\u002BEnter adds a line.");
     public static readonly Text TuiUsage = new("Usage: coquena tui");
+    public static readonly Text SettingsColors = new("Colors");
     public static readonly Text TuiNeedsTerminal = new("Use coquena tui without arguments in an interactive terminal.");
     public static readonly Text DashboardPrivatePreparationLabel = new("Private preparation");
     public static readonly Text ChatNewSessionTitle = new("New session");
@@ -67,7 +68,7 @@ public static partial class Messages
     public static readonly Text DashboardChooseButton = new(" Choose ");
     public static readonly Text DashboardYesButton = new("Yes");
     public static readonly Text DashboardNoServicesAnywhere = new("No services in Global or this folder.");
-    public static readonly Text DashboardServiceObservationWindowsOnly = new("Observation of registered services is available on Windows.");
+    public static readonly Text DashboardServiceObservationNotAvailableOnThisSystem = new("Observation of registered services is not available on this system.");
     public static readonly Text DefinitionsHerePlain = new(" \u00B7 here");
     public static readonly Text DefinitionsHereTag = new("\u00B7 here");
     public static readonly Text DefinitionsNoCoquenaYaml = new("no coquena.yaml");

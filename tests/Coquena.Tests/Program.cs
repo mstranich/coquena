@@ -6,6 +6,10 @@ Console.OutputEncoding = new System.Text.UTF8Encoding(false);
 // Crash tests interrupt processes; data already written survives that without a
 // device flush, which dominated suite time. The published product keeps flushing.
 Coquena.Durable.FlushToDisk = Environment.GetEnvironmentVariable("COQUENA_TEST_FSYNC") == "1";
+// macOS temporary directories live under /var and /tmp, links to /private/var and /private/tmp;
+// managed storage refuses links in its path, so suites and their child processes use the real one.
+if (OperatingSystem.IsMacOS() && Path.GetTempPath() is var temporary && (temporary.StartsWith("/var/", StringComparison.Ordinal) || temporary.StartsWith("/tmp/", StringComparison.Ordinal)))
+    Environment.SetEnvironmentVariable("TMPDIR", "/private" + temporary);
 // No test reaches GitHub; child processes inherit the switch.
 Environment.SetEnvironmentVariable("COQUENA_NO_UPDATE_CHECK", "1");
 // Tests use the same language selection as the executable. An explicit test-only

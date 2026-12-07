@@ -17,7 +17,9 @@ internal static partial class DashboardCli
         public static Color Base => Ansi16 ? new(ColorName16.Black) : new("#14171A");
         public static Color Surface => Ansi16 ? new(ColorName16.Black) : new("#1E2328");
         public static Color Card => Ansi16 ? new(ColorName16.DarkGray) : new("#252B32");
-        public static Color Border => Ansi16 ? new(ColorName16.DarkGray) : new("#3E4651");
+        // Button background. In 16 colors it is light gray with black text: dark gray is the card.
+        public static Color Border => Ansi16 ? new(ColorName16.Gray) : new("#3E4651");
+        public static Color ButtonText => Ansi16 ? new(ColorName16.Black) : Text;
         public static Color Text => Ansi16 ? new(ColorName16.White) : new("#EAEBED");
         public static Color Muted => Ansi16 ? new(ColorName16.Gray) : new("#88929A");
         public static Color Primary => Ansi16 ? new(ColorName16.Red) : new("#C85A32");
@@ -216,8 +218,9 @@ internal static partial class DashboardCli
         return dialog;
     }
 
+    // Every button is painted on Palette.Border, whatever text color its caller gives.
     private static void Paint(View view, Color foreground, Color background) =>
-        view.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(foreground, background))
+        view.SetScheme(new Scheme(new Terminal.Gui.Drawing.Attribute(background == Palette.Border ? Palette.ButtonText : foreground, background))
         {
             Focus = new Terminal.Gui.Drawing.Attribute(Palette.Base, Palette.Accent)
         });

@@ -25,10 +25,11 @@ internal static partial class UnixServerProcess
     internal static (int Pid, long Created, string Executable, SafeFileHandle Handle) Create(string executable, string[] arguments, string log, Guid id, string? homeRoot, bool newLog)
     {
         log = Path.GetFullPath(log); // the backend starts in its own folder: resolve against this process first
-        // pidfd and /proc are Linux interfaces: elsewhere nothing is started that could not be supervised.
-        if (!OperatingSystem.IsLinux()) throw new ConfigurationException(Messages.ServerLaunchNotAvailableOnThisSystem.ToString());
+        // Supervision needs pidfd and /proc (Linux) or kqueue and libproc (macOS): elsewhere nothing is started that could not be supervised.
+        if (!ServerPlatform.Supervised) throw new ConfigurationException(Messages.ServerLaunchNotAvailableOnThisSystem.ToString());
         // A new log never replaces earlier evidence, as CREATE_NEW does on Windows.
         if (newLog && File.Exists(log)) throw new ConfigurationException(Messages.ServerOpenBackendOutput.ToString());
+        if (OperatingSystem.IsMacOS()) return CreateMac(executable, arguments, log, id, homeRoot, newLog);
         var start = new ProcessStartInfo("/bin/sh") { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(executable) ?? "." };
         // The shell becomes setsid and then the backend with the same PID; output goes to the log.
         start.ArgumentList.Add("-c");
@@ -42,7 +43,30 @@ internal static partial class UnixServerProcess
         start.Environment["COQUENA_INSTANCE"] = id.ToString("D");
         AcceptInterrupt();
         using var process = Process.Start(start) ?? throw new ConfigurationException(Messages.ServerStartBackend.ToString());
-        var pid = process.Id;
+        return Confirm(process.Id, executable, arguments, log);
+    }
+
+    // macOS has no setsid command: posix_spawn starts the shell in a session of its own, which then
+    // becomes the backend with the same PID. The environment is built here instead of inherited.
+    private static (int Pid, long Created, string Executable, SafeFileHandle Handle) CreateMac(string executable, string[] arguments, string log, Guid id, string? homeRoot, bool newLog)
+    {
+        var environment = Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>()
+            .Select(entry => ((string)entry.Key, (string?)entry.Value ?? ""))
+            .Where(entry => !entry.Item1.StartsWith("LLAMA_ARG_", StringComparison.Ordinal) && entry.Item1 != "COQUENA_INSTANCE" && (homeRoot is null || entry.Item1 != "COQUENA_HOME"))
+            .Select(entry => entry.Item1 + "=" + entry.Item2).ToList();
+        if (homeRoot is not null) environment.Add("COQUENA_HOME=" + homeRoot);
+        environment.Add(Marker + id.ToString("D"));
+        AcceptInterrupt();
+        string[] shell = ["-c", "log=$1; mode=$2; cd \"$3\" || exit 127; shift 3; if [ \"$mode\" = new ]; then exec \"$@\" >\"$log\" 2>&1 </dev/null; else exec \"$@\" >>\"$log\" 2>&1 </dev/null; fi",
+            "sh", log, newLog ? "new" : "append", Path.GetDirectoryName(executable) ?? ".", executable, .. arguments];
+        var pid = MacProcess.Spawn("/bin/sh", shell, environment);
+        if (pid <= 0) throw new ConfigurationException(Messages.ServerStartBackend.ToString());
+        return Confirm(pid, executable, arguments, log);
+    }
+
+    // Waits for the final exec and returns the backend's identity, holding a handle that outlives a reused PID.
+    private static (int Pid, long Created, string Executable, SafeFileHandle Handle) Confirm(int pid, string executable, string[] arguments, string log)
+    {
         var handle = OpenPid(pid);
         if (handle is null) throw new ConfigurationException(Messages.ServerStartBackend.ToString());
         try
@@ -56,7 +80,7 @@ internal static partial class UnixServerProcess
                 image = Image(pid);
                 // Until the final exec the child is a copy of this process or the shell: its command line says which.
                 if (image is not null && CommandLine(pid) == wanted && Path.GetFileName(image) != "sh" && Path.GetFileName(image) != "setsid" &&
-                    Projects.PhysicalDirectory.Read($"/proc/{pid}/exe") == Projects.PhysicalDirectory.Read(expected)) break;
+                    SameFile(pid, image, expected)) break;
                 if (Exited(handle, 5)) throw new ConfigurationException(Messages.ServerStartBackend + ": " + Tail(log));
                 image = null;
             }
@@ -65,6 +89,12 @@ internal static partial class UnixServerProcess
             return (pid, created, image, handle);
         }
         catch { handle.Dispose(); throw; }
+    }
+
+    private static bool SameFile(int pid, string image, string expected)
+    {
+        try { return Projects.PhysicalDirectory.Read(OperatingSystem.IsMacOS() ? image : $"/proc/{pid}/exe") == Projects.PhysicalDirectory.Read(expected); }
+        catch (StorageException) { return false; }
     }
 
     private static string Tail(string log)
@@ -148,6 +178,7 @@ internal static partial class UnixServerProcess
 
     internal static HashSet<int> Members(Guid id)
     {
+        if (OperatingSystem.IsMacOS()) return MacProcess.Members(Marker + id.ToString("D"));
         var needle = Encoding.ASCII.GetBytes(Marker + id.ToString("D"));
         var found = new HashSet<int>();
         foreach (var directory in Directory.EnumerateDirectories("/proc"))
@@ -183,20 +214,23 @@ internal static partial class UnixServerProcess
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
     }
     private static char? State(int pid) => Stat(pid) is { Length: > 0 } s ? s[0][0] : null;
-    internal static long? Created(int pid) => Stat(pid) is { Length: > 19 } s && long.TryParse(s[19], out var value) ? value : null;
+    internal static long? Created(int pid) => OperatingSystem.IsMacOS() ? MacProcess.Created(pid) : Stat(pid) is { Length: > 19 } s && long.TryParse(s[19], out var value) ? value : null;
     private static string? CommandLine(int pid)
     {
+        if (OperatingSystem.IsMacOS()) return MacProcess.CommandLine(pid);
         try { return File.ReadAllText($"/proc/{pid}/cmdline"); }
         catch (IOException) { return null; }
     }
     private static string? Image(int pid)
     {
+        if (OperatingSystem.IsMacOS()) return MacProcess.Image(pid);
         try { return new FileInfo($"/proc/{pid}/exe").LinkTarget; }
         catch (IOException) { return null; }
     }
 
     private static SafeFileHandle? OpenPid(int pid)
     {
+        if (OperatingSystem.IsMacOS()) return MacProcess.Open(pid);
         var fd = PidfdOpen(434, pid, 0);
         return fd < 0 ? null : new SafeFileHandle(fd, true);
     }
@@ -207,6 +241,13 @@ internal static partial class UnixServerProcess
         IPAddress[] expected;
         try { expected = IPAddress.TryParse(host, out var parsed) ? [parsed] : Dns.GetHostAddresses(host); }
         catch (System.Net.Sockets.SocketException e) { throw new StorageException("endpoint-observation-failed", Messages.ServerCouldNotResolveConfiguredListener.ToString(), inner: e); }
+        if (OperatingSystem.IsMacOS())
+        {
+            foreach (var pid in Members(instanceId))
+                foreach (var (address, listening) in MacProcess.Listeners(pid))
+                    if (listening == port && Matches(expected, address) && ObserveMember(pid, instanceId, includeCreation) is long found) return (pid, found);
+            return null;
+        }
         var inodes = new Dictionary<string, int>();
         foreach (var pid in Members(instanceId))
             try
@@ -227,13 +268,14 @@ internal static partial class UnixServerProcess
                 var local = columns[1].Split(':');
                 if (Convert.ToInt32(local[1], 16) != port) continue;
                 var address = ParseAddress(local[0]);
-                var matches = expected.Any(value => value.AddressFamily == address.AddressFamily &&
-                    (value.Equals(address) || address.Equals(address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? IPAddress.Any : IPAddress.IPv6Any)));
-                if (matches && ObserveMember(owner, instanceId, includeCreation) is long creation) return (owner, creation);
+                if (Matches(expected, address) && ObserveMember(owner, instanceId, includeCreation) is long creation) return (owner, creation);
             }
         }
         return null;
     }
+    private static bool Matches(IPAddress[] expected, IPAddress address) => expected.Any(value => value.AddressFamily == address.AddressFamily &&
+        (value.Equals(address) || address.Equals(address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? IPAddress.Any : IPAddress.IPv6Any)));
+
     private static IPAddress ParseAddress(string hex)
     {
         var bytes = Convert.FromHexString(hex);
@@ -247,6 +289,18 @@ internal static partial class UnixServerProcess
         var members = Members(instance.InstanceId);
         if (!members.Contains(instance.Pid)) throw new InvalidOperationException(Messages.ServerProcessEndedDuringSample.ToString());
         long ticks = 0; ulong? priv = 0; var sets = new List<MetricSample>();
+        if (OperatingSystem.IsMacOS())
+        {
+            foreach (var pid in members)
+            {
+                if (MacProcess.Usage(pid) is not { } usage || Created(pid) is not long created) { priv = null; continue; }
+                ticks += usage.CpuTicks;
+                sets.Add(new("ram.working-set", usage.Resident, "bytes", "proc_pid_rusage resident; includes shared pages, never summed",
+                    $"instance:{instance.InstanceId}/process:{pid}/created:{created}", DateTimeOffset.UtcNow));
+                priv = priv is null ? null : priv + usage.Footprint;
+            }
+            return (ticks, priv, sets);
+        }
         foreach (var pid in members)
         {
             if (Stat(pid) is not { Length: > 19 } s) continue;

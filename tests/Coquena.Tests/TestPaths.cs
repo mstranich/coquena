@@ -4,16 +4,19 @@ namespace Coquena.Tests;
 internal static class TestPaths
 {
     // Scratch root for suites: the D: volume the Windows suites were written for, /tmp elsewhere.
+    // On macOS /tmp is a link to /private/tmp, and managed storage refuses links in its path.
     // The published test host: an .exe on Windows, a bare apphost elsewhere.
     internal static string AppHost => OperatingSystem.IsWindows() ? "Coquena.Tests.exe" : "Coquena.Tests";
-    // Process creation as the product records it: FILETIME on Windows, start time in clock ticks on Linux.
+    // Process creation as the product records it: FILETIME on Windows, start time in clock ticks on Linux,
+    // microseconds since the epoch from libproc on macOS.
     internal static long Created(System.Diagnostics.Process process)
     {
         if (OperatingSystem.IsWindows()) return process.StartTime.ToUniversalTime().ToFileTimeUtc();
+        if (OperatingSystem.IsMacOS()) return Coquena.Servers.MacProcess.Created(process.Id) ?? throw new InvalidOperationException("process ended");
         var text = File.ReadAllText($"/proc/{process.Id}/stat");
         return long.Parse(text[(text.LastIndexOf(')') + 2)..].Split(' ')[19]);
     }
-    internal static string Base => OperatingSystem.IsWindows() ? @"D:\tmp" : "/tmp";
+    internal static string Base => OperatingSystem.IsWindows() ? @"D:\tmp" : OperatingSystem.IsMacOS() ? "/private/tmp" : "/tmp";
 }
 
 // Windows refuses to delete or rename a file another handle holds open. Unix has no such

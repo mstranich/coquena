@@ -15,8 +15,8 @@ public static partial class Messages
     public static readonly Text DiagnosticsBlackwellGPUsRequireCUDAOrLaterThis = new("Blackwell GPUs require CUDA 12.8 or later; this backend uses CUDA {0}.{1} and may not work.");
     public static readonly Text DiagnosticsTheDetectedGPUsAreNewerThanThose = new("The detected GPUs are newer than those Coquena can check; they may work, but this is not guaranteed.");
     public static readonly Text DiagnosticsNVIDIADriverAndGPUCompatibleWithCUDA = new("NVIDIA driver and GPU compatible with CUDA {0}.{1} (basic check).");
-    public static readonly Text DiagnosticsCUDAProbingIsOnlyImplementedOnWindows = new("CUDA probing is only implemented on Windows.");
-    public static readonly Text DiagnosticsVulkanProbingIsOnlyImplementedOnWindows = new("Vulkan probing is only implemented on Windows.");
+    public static readonly Text DiagnosticsCUDAProbingNotAvailableOnThisSystem = new("CUDA probing is not available on this system.");
+    public static readonly Text DiagnosticsVulkanProbingNotAvailableOnThisSystem = new("Vulkan probing is not available on this system.");
     public static readonly Text DiagnosticsTheCUDADriverFoundNoUsableDevices = new("The CUDA driver found no usable devices.");
     public static readonly Text DiagnosticsCuInitFailedGPUAbsenceIsNotInferred = new("cuInit failed ({0}); GPU absence is not inferred.");
     public static readonly Text DiagnosticsCouldNotObtainCompleteCUDADriverEvidence = new("Could not obtain complete CUDA driver evidence.");

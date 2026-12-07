@@ -22,7 +22,7 @@ internal static partial class DashboardCli
         "focb" => (Palette.Accent, Palette.Card, false),
         "sel" => (Palette.Text, Palette.Primary, true),
         "selt" => (Palette.SelectionText, null, true),
-        "btn" => (Palette.Text, Palette.Border, false),
+        "btn" => (Palette.ButtonText, Palette.Border, false),
         "btnf" => (Palette.Base, Palette.Accent, true),
         "chg" => (Palette.Text, Palette.Card, false),
         "off" => (Palette.Muted, null, false),
