@@ -1,6 +1,6 @@
 # M6 — Multiplataforma
 
-**Estado:** en planificación; se entrega en la serie 0.7.x. **Depende de:** [M5](M5-rendimiento.md).
+**Estado:** completo; se entrega en la serie 0.7.x. **Depende de:** [M5](M5-rendimiento.md).
 
 ## Objetivo
 

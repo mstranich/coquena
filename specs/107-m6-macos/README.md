@@ -1,16 +1,18 @@
 ---
-status: in-progress
+status: complete
 created: 2026-12-05
 priority: medium
 depends_on:
 - '106'
 created_at: 2026-12-05T22:25:02.963309075Z
-updated_at: 2026-12-06T02:56:35.037582637Z
+updated_at: 2026-12-07T20:20:53.046649300Z
+completed_at: 2026-12-07T20:20:53.046649300Z
 transitions:
 - status: in-progress
   at: 2026-12-06T02:56:35.037582637Z
+- status: complete
+  at: 2026-12-07T20:20:53.046649300Z
 ---
-
 # Instalar y ejecutar backends oficiales en macOS
 
 ## Overview
@@ -27,7 +29,7 @@ Entrega de [M6](../../docs/milestones/M6-multiplataforma.md): Coquena funciona e
 - [x] Observación de servicios, `ps`, logs y TUI con un servicio real: chat «hola mundo» con `coquena chat`.
 - [x] Mensajes de plataforma: los que nombran Windows para indicar que algo no existe en otro sistema pasan a «no está disponible en este sistema»; `PsLinuxServices` nombra Linux cuando se muestra en macOS; `ProjectIdentityRequiresWindows` y `StoragePublicationByIdentityRequiresWindows` no se usan.
 - [x] Capacidad de color de la TUI: la paleta RGB se desarma en terminales sin color de 24 bits (la Terminal de macOS); sin color de 24 bits declarado se usa la paleta de 16 colores, y `COQUENA_COLOR` fija el modo. Terminal.Gui 2.5 no emite colores indexados de 256, así que no hay nivel intermedio.
-- [ ] Prueba de humo en un runner macOS: `macos.yml` publica, sondea el hardware, descarga el backend oficial `metal` y lo lista. Escrito, sin ejecutar: falta correrlo desde Actions (workflow_dispatch).
+- [x] Prueba de humo en un runner macOS: `macos.yml` publica, sondea el hardware, descarga el backend oficial `metal`, inicia un servicio supervisado, prueba un prompt con `chat --json` y verifica la parada.
 - [x] Suite completa en macOS.
 
 ## Evidencia
@@ -57,3 +59,9 @@ Evidencia en la VM:
 - TUI capturada con `script`: con el perfil de la Terminal de macOS emite sólo colores ANSI de 16 (220 secuencias, ninguna RGB); con `COLORTERM=truecolor` o `COQUENA_COLOR=truecolor`, la paleta RGB.
 - Colores: `config tui-colors show|set <auto|16|truecolor>|unset` y un selector en Configuración, que muestra el modo en uso y su origen; `COQUENA_COLOR` tiene prioridad. En 16 colores, tarjetas y botones compartían `DarkGray`; los botones pasan a gris claro con texto negro. Verificado en la Terminal de macOS: Live, log, chat con un servicio real y botones legibles.
 - Suite completa en Windows: 44 de 44.
+
+### Runner macOS arm64 de GitHub Actions (2026-12-07)
+
+- La primera ejecución de `macos.yml` falló en `backend download` con `remote-rate-limit`: la API de GitHub sin autenticar comparte el límite por dirección y los runners lo agotan. La consulta de releases usa ahora `GITHUB_TOKEN` si está definida, sólo hacia `api.github.com` ([privacidad](../../docs/design/privacidad.md)).
+- Una ejecución quedó cancelada a los 15 min sin runner asignado (capacidad de arm64 de GitHub); relanzada, pasó.
+- Ejecución exitosa: Native AOT `osx-arm64`; `system probe` muestra `macos-arm64`, la CPU y la RAM; `backend download --variant metal` instala `ggml/metal`; `up --start-service` con SmolLM2-135M Q8_0 (`n-gpu-layers 0`, el runner es virtual) deja el servicio vivo (HTTP 200); `chat -p --json` devuelve una respuesta no vacía; `service stop` termina sin procesos de `llama-server`.
