@@ -217,8 +217,17 @@ dedicated memory, and shared memory, as charts with their peak and mean.
 | Category | Contains |
 | --- | --- |
 | Coquena | Language, storage folders, observation, log retention, and a reset of the global parameter catalog, as in `coquena config` |
-| TUI | Log filtering and the resources shown in the bottom bar |
+| TUI | Log filtering, the resources shown in the bottom bar, and the colors |
 | System | Hardware and accelerators, as in `coquena system probe`, and the Coquena version |
 
 The catalog reset can be simulated first to see what it would change. A new language
 takes effect the next time you open the interface.
+
+### Colors
+
+Coquena uses full color on terminals that support it and 16 colors elsewhere, such
+as the macOS Terminal app; in 16 colors, buttons have a gray background so they stand
+out. The TUI settings show the mode in use. To choose it, use the same setting or
+`coquena config tui-colors set <auto|16|truecolor>`; `COQUENA_COLOR=16` or
+`COQUENA_COLOR=truecolor` overrides both for one session. A change applies the next
+time you open the interface.

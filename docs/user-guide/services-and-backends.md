@@ -46,8 +46,18 @@ service:
     variant: cuda@12
 ```
 
-`version` is `latest` or a build such as `bNNNN`. `variant` is `cpu`, `vulkan`, or
-`cuda@<major>`. Run `coquena system probe` to see your hardware and accelerators.
+`version` is `latest` or a build such as `bNNNN`. `variant` is one of the builds that
+llama.cpp publishes for your platform:
+
+| Platform | Variants |
+| --- | --- |
+| Windows | `cpu`, `vulkan`, `cuda@<major>`, `sycl`, `openvino@<major>`… |
+| Linux | `cpu`, `vulkan`, `cuda@<major>`, `rocm@<major>`, `sycl-fp16`, `sycl-fp32`, `openvino@<major>` |
+| macOS | `metal` on Apple Silicon, `cpu` on Intel |
+
+Run `coquena system probe` to see your hardware and accelerators. When the probe
+suggests that your hardware may not support a variant, Coquena warns you and
+suggests another one, but it does not stop you: trying is how you find out.
 
 Manage installations with these commands:
 
@@ -60,6 +70,20 @@ coquena backend download --version latest --variant vulkan
 Add `--global` to work with the global scope. In a project without a `service`
 block, `backend show` reports `backend-required`, so use `coquena backend show --global`.
 `runtime` is an alias of `backend`.
+
+### A backend for another machine
+
+Coquena rejects a build for another platform. To prepare one anyway, for example a
+Linux backend from Windows, name the platform and add `--force`:
+
+```powershell
+coquena backend download --version latest --variant cpu --platform linux-x64 --force
+```
+
+Platforms are `win`, `linux`, or `macos` with `x64` or `arm64`. Coquena downloads and
+verifies the files and installs the build without starting it, because it cannot
+run on this machine. It only runs on its own platform, and Coquena warns you every
+time it is used elsewhere.
 
 ## Use your own build
 

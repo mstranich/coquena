@@ -101,7 +101,7 @@ public static partial class Messages
             cuda@<major>, rocm@<major>, openvino@<major>...
             Possible hardware incompatibility only warns.
             --platform <os-arch> (win|linux|macos-x64|arm64) with --force
-            prepares a backend for another platform; it may not run here.
+            installs a backend for another platform without starting it.
             An external executable is declared in service.backend.executable.
 
         Models:

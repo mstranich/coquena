@@ -65,7 +65,7 @@ used. `server` is an alias of `service`.
 | `backend set --executable <path>` | Select your own executable |
 | `backend show` | Show the recipe's backend |
 | `backend list` | List revisions in the scope |
-| `backend download --version <version> --variant <variant> [--force]` | Prepare and protect an official build |
+| `backend download --version <version> --variant <variant> [--platform <os-arch> --force]` | Prepare and protect an official build, optionally for another platform |
 | `backend protect\|unprotect <installation-id>` | Change explicit protection |
 | `backend remove <installation-id>` | Remove an unprotected, unreferenced installation |
 
@@ -139,6 +139,7 @@ as `backend://cuda@12`, `model://key`, or `companion://key`.
 | `config observer-interval show\|set <s>\|unset` | Configure how often observers read |
 | `config observer-retry show\|set <initial-s> <max-s>\|unset` | Configure reconnection |
 | `config update-check show\|set <on\|off>\|unset` | Notify new Coquena versions |
+| `config tui-colors show\|set <auto\|16\|truecolor>\|unset` | Choose the terminal interface colors |
 | `param list\|show <name>` | Inspect parameter definitions |
 | `param define <name> --file <definition.yaml>` | Define a parameter |
 | `param set <name> <field> <yaml-value>` | Change a definition |
@@ -152,3 +153,6 @@ as `backend://cuda@12`, `model://key`, or `companion://key`.
 | --- | --- |
 | `COQUENA_HOME` | Absolute path of the data and configuration folder |
 | `COQUENA_NO_UPDATE_CHECK` | Any value but `0` or `false` turns off the new-version check |
+| `COQUENA_COLOR` | `16` or `truecolor`; overrides `config tui-colors` |
+| `GITHUB_TOKEN` | Optional; used to query official backends without the anonymous GitHub limit |
+| `NO_COLOR` | Turns off colors in command output |

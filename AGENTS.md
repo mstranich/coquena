@@ -79,7 +79,10 @@ Mantener cada entrega acotada; enlazar las reglas canónicas en vez de copiarlas
   las suites relacionadas con `dotnet run --project tests/Coquena.Tests -- --only <suites>`;
   `--list` las enumera. La suite completa corre en paralelo sin opciones.
 - Release con tag: suite completa, publicación Native AOT win-x64 y prueba de humo del
-  binario publicado. Una tarea publica AOT sólo si agrega o cambia una dependencia o usa
+  binario publicado. Antes de crear el tag, docs/user-guide/ debe estar actualizada y en
+  el commit del tag: el sitio publica el manual del último tag estable, no el de `main`.
+  Una corrección posterior del manual de esa misma versión se publica a mano con
+  `docs.yml` (opción `worktree-guide`), sólo si `main` no describe funciones sin publicar. Una tarea publica AOT sólo si agrega o cambia una dependencia o usa
   APIs con advertencias de AOT.
 - Comprobar la compatibilidad AOT de una dependencia antes de adoptarla.
 - Informar cambios, verificaciones realmente ejecutadas, limitaciones y siguiente paso.

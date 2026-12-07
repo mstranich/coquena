@@ -10,6 +10,12 @@ on:
       - zensical.toml
       - .github/workflows/docs.yml
   workflow_dispatch:
+    inputs:
+      worktree-guide:
+        # Manual exception: publish main's guide when it only corrects the released version.
+        description: "Publicar el manual de main en vez del último tag estable"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -38,7 +44,7 @@ jobs:
           java-version: "21"
       - uses: astral-sh/setup-uv@v10.3.2
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends graphviz
-      - run: uv run docs-site/build.py
+      - run: uv run docs-site/build.py ${{ inputs.worktree-guide && '--worktree-guide' || '' }}
       - run: uvx zensical@0.0.73 build --clean --strict
       - run: uv run docs-site/build.py --finalize
       - uses: actions/upload-pages-artifact@v5
