@@ -3,12 +3,16 @@
 | Platform | Asset | Notes |
 |---|---|---|
 | Windows x64 | `coquena-<version>-win-x64.zip` | Or with Scoop: `scoop bucket add coquena https://github.com/mstranich/coquena` and `scoop install coquena` |
-| Linux x64 (experimental) | `coquena-<version>-linux-x64.tar.gz` | |
-| macOS Apple Silicon (experimental) | `coquena-<version>-osx-arm64.tar.gz` | Unsigned: run `xattr -d com.apple.quarantine coquena` once after extracting. Installs and verifies the official Metal backend; starting servers is not available yet |
+| Linux x64 | `coquena-<version>-linux-x64.tar.gz` | Tested on CachyOS with an AMD GPU |
+| Linux arm64 | `coquena-<version>-linux-arm64.tar.gz` | Smoke-tested in CI only |
+| macOS Apple Silicon (basic support) | `coquena-<version>-osx-arm64.tar.gz` | Unsigned: run `xattr -d com.apple.quarantine coquena` once after extracting |
+| macOS Intel (basic support) | `coquena-<version>-osx-x64.tar.gz` | Unsigned: same as above |
 | Any, with .NET 10 | `coquena-<version>-portable.zip` | Run `dotnet coquena.dll` |
 
-Coquena is developed and tested on Windows. The Linux and macOS builds are experimental:
-they compile and start, but several features still depend on Windows. Reports are welcome.
+Every native build starts a supervised service and answers a chat prompt in CI before
+it is published. Linux is tested on CachyOS with an AMD GPU; macOS on an Intel virtual
+machine and on Apple Silicon in CI. Reports from other distributions, GPUs and real
+Macs are welcome.
 
 The native builds do not need .NET. `SHA256SUMS` lists the checksum of every asset.
 

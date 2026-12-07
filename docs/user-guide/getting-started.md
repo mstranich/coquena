@@ -18,11 +18,12 @@ Or download the Windows x64 ZIP from
 Add the extracted folder to `PATH`, or replace `coquena` below with the full path
 to `coquena.exe`. The executable does not require .NET.
 
-Each release also includes experimental Linux x64 and macOS (Apple Silicon)
-builds, and a portable package that runs anywhere with .NET 10
-(`dotnet coquena.dll`). Coquena is developed and tested on Windows, so several
-features still depend on it. The macOS build is not signed: after extracting, run
-`xattr -d com.apple.quarantine coquena` once. Every release lists the SHA-256 of
+Each release also includes Linux (x64 and arm64) and macOS (Apple Silicon and
+Intel) builds, and a portable package that runs anywhere with .NET 10
+(`dotnet coquena.dll`). Extract the tarball and add the folder to `PATH`. Linux x64
+is tested on CachyOS with an AMD GPU; macOS has basic support, tested on an Intel
+virtual machine and on Apple Silicon in CI. The macOS build is not signed: after
+extracting, run `xattr -d com.apple.quarantine coquena` once. Every release lists the SHA-256 of
 its files in `SHA256SUMS`.
 
 ### Updates

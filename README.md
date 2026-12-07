@@ -39,17 +39,22 @@ The name brings that image to llama.cpp: a guardian that looks after your
 their environment ready for work. Read more about the legend in
 [this Perfil article (in Spanish)](https://www.perfil.com/noticias/cultura/el-coquena-la-leyenda-del-guardian-invisible-de-la-fauna-andina-y-las-leyes-del-cerro-a35.phtml).
 
-## Current version: 0.6.0
+## Current version: 0.7.0
 
-Coquena 0.6.0 is the first release you can install and update with Scoop, and it
-tells you when a newer version is out. It builds on 0.5.0, which added a terminal
-interface to watch and manage your local AI lab, a quick chat to try presets with
-their telemetry, and messages in English and Spanish, and on the shareable YAML
-recipes of 0.3.0.
+Coquena 0.7.0 runs on **Linux** and **macOS**: it downloads, verifies, installs and
+starts the official llama.cpp backend for your platform, and supervises its services
+with logs, metrics and the terminal interface, as on Windows. It builds on 0.6.0,
+installable with Scoop, on the terminal interface and quick chat of 0.5.0, and on
+the shareable YAML recipes of 0.3.0.
 
-Coquena is developed on **Windows x64**, with a Native AOT executable that
-**does not require .NET to be installed**. Each release also includes experimental
-Linux and macOS builds.
+Every build is a Native AOT executable that **does not require .NET to be installed**:
+
+- **Windows x64:** developed and tested here.
+- **Linux x64:** tested on CachyOS with an AMD GPU (CPU and Vulkan). Other
+  distributions and GPUs are expected to work; reports are welcome.
+- **macOS:** basic support, tested on an Intel virtual machine and on Apple Silicon
+  in CI. Reports from real Macs are welcome.
+- **Linux arm64:** built and smoke-tested in CI, without further testing.
 
 - Write or receive a recipe and run it directly. Initialization is optional.
 - Combine YAML layers for services, models, presets, and experimental arguments.

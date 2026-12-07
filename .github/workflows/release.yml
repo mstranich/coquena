@@ -23,16 +23,16 @@ jobs:
 
   native:
     needs: tests
-    # Linux and macOS are experimental: a missing or failed build never holds the release.
-    continue-on-error: ${{ matrix.rid != 'win-x64' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         include:
           - { os: windows-latest, rid: win-x64, archive: zip }
-          - { os: ubuntu-latest, rid: linux-x64, archive: tar.gz }
-          - { os: macos-latest, rid: osx-arm64, archive: tar.gz }
+          - { os: ubuntu-latest, rid: linux-x64, archive: tar.gz, variant: cpu }
+          - { os: ubuntu-24.04-arm, rid: linux-arm64, archive: tar.gz, variant: cpu }
+          - { os: macos-latest, rid: osx-arm64, archive: tar.gz, variant: metal }
+          - { os: macos-15-intel, rid: osx-x64, archive: tar.gz, variant: cpu }
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -52,6 +52,12 @@ jobs:
           test "$("$exe" --version)" = "$VERSION"
           "$exe" --help > /dev/null
           COQUENA_HOME="$RUNNER_TEMP/home" "$exe" config update-check show
+      - name: Servicio supervisado, chat y parada
+        if: matrix.variant
+        env:
+          COQUENA_HOME: ${{ runner.temp }}/service
+          GITHUB_TOKEN: ${{ github.token }}
+        run: .github/scripts/service-smoke.sh out/coquena ${{ matrix.variant }}
       - name: Empaquetar
         run: |
           name=coquena-$VERSION-${{ matrix.rid }}
@@ -110,8 +116,8 @@ jobs:
           VERSION=${GITHUB_REF_NAME#v}
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           case "$VERSION" in *-*) echo "stable=false" >> "$GITHUB_OUTPUT";; *) echo "stable=true" >> "$GITHUB_OUTPUT";; esac
-      - name: Windows es obligatorio
-        run: ls assets/coquena-*-win-x64.zip
+      - name: Plataformas obligatorias
+        run: ls assets/coquena-*-{win-x64.zip,linux-x64.tar.gz,osx-arm64.tar.gz}
       - name: Checksums
         run: cd assets && sha256sum coquena-* > SHA256SUMS && cat SHA256SUMS
       - name: Publicar la release

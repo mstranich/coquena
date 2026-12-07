@@ -16,13 +16,13 @@ funcione en ese hardware: averiguarlo es justamente el aporte de quien prueba.
   y GPUs se esperan funcionales y se invita a reportar resultados.
 - **macOS soportado como Linux.** Descarga, verifica, instala, lanza y supervisa
   el backend oficial de macOS, con observación de servicios, logs y TUI. Se valida
-  en macOS x64 (máquina virtual) y con una prueba de humo arm64 en CI; sin un
-  equipo real se anuncia como experimental.
-- **linux-arm64:** se compila, sin validación propia.
+  en macOS x64 (máquina virtual) y con una prueba de servicio arm64 en CI; sin un
+  equipo real se anuncia como soporte básico. Se publican osx-arm64 y osx-x64.
+- **linux-arm64:** se compila y pasa la prueba de servicio en CI, sin otra validación.
 - Windows conserva su soporte actual.
 
 El anuncio describe lo probado y lo que no: soporte en Linux x64 probado en
-CachyOS con AMD, otras distribuciones y GPUs buscan reportes, macOS experimental.
+CachyOS con AMD, otras distribuciones y GPUs buscan reportes, macOS con soporte básico.
 
 ## Criterios de producto
 

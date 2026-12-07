@@ -6,7 +6,7 @@ name: macOS
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["src/**", "global.json", ".github/workflows/macos.yml"]
+    paths: ["src/**", "global.json", ".github/workflows/macos.yml", ".github/scripts/service-smoke.sh"]
 
 permissions:
   contents: read
@@ -22,35 +22,9 @@ jobs:
           global-json-file: global.json
       - name: Publicar Native AOT
         run: dotnet publish src/Coquena -c Release -r osx-arm64 -o out
-      - name: Prueba de humo
+      - name: Servicio supervisado, chat y parada
         env:
           COQUENA_HOME: ${{ runner.temp }}/home
           # Anonymous GitHub API queries share a per-address limit that runners exhaust.
           GITHUB_TOKEN: ${{ github.token }}
-        run: |
-          out/coquena --version
-          out/coquena system probe
-          out/coquena backend download --global --version latest --variant metal
-          out/coquena backend list --global | grep -F "ggml/metal"
-      - name: Servicio supervisado, chat y parada
-        env:
-          COQUENA_HOME: ${{ runner.temp }}/home
-          GITHUB_TOKEN: ${{ github.token }}
-        working-directory: ${{ runner.temp }}
-        run: |
-          mkdir demo && cd demo
-          C="$GITHUB_WORKSPACE/out/coquena"
-          "$C" init
-          "$C" backend set --version latest --variant metal
-          "$C" model set smol --repository bartowski/SmolLM2-135M-Instruct-GGUF --quantization Q8_0
-          "$C" preset bind hola model model://smol
-          # Runners are virtual machines: inference stays on the CPU.
-          "$C" preset set hola n-gpu-layers 0
-          "$C" up --start-service </dev/null
-          "$C" ps
-          "$C" chat hola -p "Di hola mundo" --json | tee chat.json
-          jq -e '.response | length > 0' chat.json >/dev/null
-          "$C" logs | tail -5
-          "$C" service stop
-          sleep 2
-          if pgrep -fl llama-server; then echo "La parada dejó procesos de llama-server."; exit 1; fi
+        run: .github/scripts/service-smoke.sh out/coquena metal
