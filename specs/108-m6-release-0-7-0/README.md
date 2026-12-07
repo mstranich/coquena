@@ -31,6 +31,13 @@ Cierre de la 0.7.0 de [M6](../../docs/milestones/M6-multiplataforma.md).
 - [x] README, notas de la release y guía con la instalación por tarball y el alcance probado.
 - [x] Versión 0.7.0 en el proyecto.
 - [ ] Prerelease de prueba (`v0.7.0-rc.1`) con todos los runners en verde.
-- [ ] Verificar lo heredado de [105](../105-m6-catalogo-y-compatibilidad/README.md): suite completa en Windows (CI) y `ScopedBackend` con `--force`, `--platform` y la advertencia al usar una instalación de otra plataforma; sin ese resultado no se publica.
-- [ ] Suite completa, publicación AOT win-x64 y prueba de humo local.
+- [x] Verificar lo heredado de [105](../105-m6-catalogo-y-compatibilidad/README.md): suite completa en Windows (44/44, incluida `ScopedBackend`) y `--force --platform linux-x64` de punta a punta en proyecto y global.
+- [x] Corrección: un backend de otra plataforma se instala tras verificar sus archivos, sin ejecutar `llama-server --version`, que no puede iniciarse aquí; el rechazo sin `--force` muestra su explicación.
+- [ ] Publicación AOT win-x64 y prueba de humo (las hace la release).
 - [ ] Tag `v0.7.0`.
+
+## Evidencia
+
+- Windows: suite completa 44/44 en paralelo.
+- `backend download --version latest --variant cpu --platform linux-x64`: sin `--force` se rechaza con la explicación; con `--force` queda instalado en el proyecto y en el ámbito global. Antes de la corrección fallaba con `version-start-failed`.
+- Sin comprobar: lanzar una instalación forzada y la advertencia en cada inicio; requiere una receta que la seleccione.

@@ -133,6 +133,7 @@ internal static class BackendDirectoryTests
             Race(root);
             foreach (var stage in Enum.GetValues<BackendDirectoryStage>()) Recovery(root, stage);
             if (OperatingSystem.IsWindows()) await CrossVolume(root, volume);
+            await OtherPlatform(root);
             if (executable is not null) Native(executable, root);
             Console.WriteLine($"OK: {checks} comprobaciones de directorios de backends (traslado, fusión, recuperación y volúmenes).");
         }
@@ -301,6 +302,24 @@ internal static class BackendDirectoryTests
             Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes) });
     }
     private static Task<string> Probe(string path, CancellationToken cancellation) => Task.FromResult(File.ReadAllText(path));
+    // A build for another platform cannot start here: it installs after verifying its files.
+    private static async Task OtherPlatform(string root)
+    {
+        var platform = HardwareProbe.HostPlatform == "linux-arm64" ? "macos-arm64" : "linux-arm64";
+        using var bytes = new MemoryStream();
+        using (var zip = new ZipArchive(bytes, ZipArchiveMode.Create, true))
+            using (var writer = new StreamWriter(zip.CreateEntry("bin/" + BackendCatalog.ServerFile(platform)).Open())) writer.Write("not runnable here");
+        var archive = bytes.ToArray();
+        var home = new Home(Path.Combine(root, "other-platform"));
+        var installer = new BackendInstaller(home);
+        var candidate = new BackendCandidate("b2", "cpu", platform, "compatible", "fixture",
+            [new("fixture.zip", archive.Length, "https://github.com/ggml-org/llama.cpp/releases/download/b2/fixture.zip")], true);
+        var operation = installer.Create(candidate, "b2");
+        var result = await installer.Downloads.RunAsync(operation.Id, new Transport(archive), finalize: installer.FinalizeAsync);
+        var installed = installer.List().SingleOrDefault();
+        Check(result is null && installed is not null && installed.Platform == platform && installed.Version == BackendInstaller.UnverifiedVersion("b2"),
+            "other-platform build installs without starting it");
+    }
     private static async Task CrossVolume(string root, string volume)
     {
         var home = new Home(Path.Combine(root, "cross-volume")); var manager = new BackendDirectoryManager(home);

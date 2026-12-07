@@ -79,8 +79,8 @@ public static partial class Messages
     public static readonly Text BackendDownloadCancelledBackendNotInstalled = new("Download cancelled; backend not installed.");
     public static readonly Text BackendSpecifyTheIDOfAManagedInstallation = new("Specify the ID of a managed installation in the scope.");
     public static readonly Text BackendArtifactDoesNotMatchNativePlatform = new("Artifact does not match native platform.");
-    public static readonly Text BackendPreparationStoppedForceHint = new("Another platform: rejected. --force prepares it anyway; it may not run here.");
-    public static readonly Text BackendUsingABackendThatMayNotWork = new("\u26A0 Backend for {0}, not for this machine ({1}); it may not run here.");
+    public static readonly Text BackendPreparationStoppedForceHint = new("Backend for another platform: rejected. --force downloads and verifies it without starting it; it only runs on that platform.");
+    public static readonly Text BackendUsingABackendThatMayNotWork = new("\u26A0 Backend for {0}, not for this machine ({1}); it only runs on {0}.");
     public static readonly Text BackendIncompleteOfficialArtifacts = new("Artifacts do not describe a complete official backend for this platform.");
     public static readonly Text BackendOfficialSelectionIsInconsistent = new("Official selection is inconsistent.");
     public static readonly Text BackendUnrelatedArtifacts = new("Selection contains artifacts unrelated to the backend.");

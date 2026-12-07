@@ -95,9 +95,10 @@ artefacto es candidato en cualquier equipo de su plataforma y la compatibilidad
 con la distribución se informa como desconocida.
 
 Un backend de otra plataforma se rechaza. `--force` autoriza, por invocación y
-también al reanudar, descargarlo, verificarlo y prepararlo igualmente. La
-instalación queda registrada como de otra plataforma: puede lanzarse, cada
-inicio lo advierte y, si el sistema rechaza el ejecutable, se informa ese fallo
+también al reanudar, descargarlo, verificarlo y prepararlo igualmente. Como el
+ejecutable no puede iniciarse en este equipo, se instala tras verificar sus
+archivos, sin comprobar su versión con `--version`. La instalación queda
+registrada como de otra plataforma: puede lanzarse, cada inicio lo advierte y, si el sistema rechaza el ejecutable, se informa ese fallo
 sin dejar un estado ambiguo. `--force` no omite integridad ni archivos requeridos
 y no sustituye la variante elegida.
 

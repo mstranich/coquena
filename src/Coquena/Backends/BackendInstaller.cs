@@ -195,8 +195,7 @@ public sealed partial class BackendInstaller(Home home, LocalStore? storage = nu
                 if (servers.Length != 1) Fail("server-missing-or-ambiguous");
                 var serverRelative = Path.GetRelativePath(home.PathFor(relative), servers[0]).Replace('\\', '/');
                 operation = Save(operation with { Phase = "version-probe" });
-                var version = await (probe ?? ProbeAsync)(servers[0], cancellation);
-                CheckVersion(version, selection.Release);
+                var version = await ProbeOrSkipAsync(servers[0], selection.Platform, selection.Release, cancellation);
                 plan = plan with { ServerRelativePath = serverRelative, Version = version };
                 // Ownership marker travels with the directory, before any final slot exists.
                 File.WriteAllText(home.PathFor(relative + "/.coquena-owner"), operation.Id.ToString("D"));
@@ -211,8 +210,7 @@ public sealed partial class BackendInstaller(Home home, LocalStore? storage = nu
             // A recovered moved slot is not installed by existence alone.
             var checkArea = Directory.Exists(slot) ? slot : home.PathFor(prepared);
             if (File.ReadAllText(Path.Combine(checkArea, ".coquena-owner")) != operation.Id.ToString("D")) Fail("destination-collision");
-            var observed = await (probe ?? ProbeAsync)(Path.Combine(checkArea, plan.ServerRelativePath!), cancellation);
-            CheckVersion(observed, selection.Release);
+            var observed = await ProbeOrSkipAsync(Path.Combine(checkArea, plan.ServerRelativePath!), selection.Platform, selection.Release, cancellation);
             if (observed != plan.Version) Fail("version-changed");
             cancellation.ThrowIfCancellationRequested();
             // Local publication, serialized against configuration and process starts.
@@ -224,8 +222,7 @@ public sealed partial class BackendInstaller(Home home, LocalStore? storage = nu
                 if (moveRetry.IsRunning)
                 {
                     if (File.ReadAllText(Path.Combine(checkArea, ".coquena-owner")) != operation.Id.ToString("D")) Fail("destination-collision");
-                    var currentVersion = await (probe ?? ProbeAsync)(Path.Combine(checkArea, plan.ServerRelativePath!), cancellation);
-                    CheckVersion(currentVersion, selection.Release);
+                    var currentVersion = await ProbeOrSkipAsync(Path.Combine(checkArea, plan.ServerRelativePath!), selection.Platform, selection.Release, cancellation);
                     if (currentVersion != plan.Version) Fail("version-changed");
                 }
                 try
@@ -508,9 +505,19 @@ public sealed partial class BackendInstaller(Home home, LocalStore? storage = nu
         var slot = paths.Slot(record);
         BackendPaths.CheckTree(slot);
         if (File.ReadAllText(Path.Combine(slot, ".coquena-owner")) != Path.GetFileName(slot)) Fail("unsafe-installation");
-        var version = await (probe ?? ProbeAsync)(paths.Server(record), cancellation);
-        CheckVersion(version, record.Build);
+        var version = await ProbeOrSkipAsync(paths.Server(record), record.Platform, record.Build, cancellation);
         if (version != record.Version) Fail("version-changed");
+    }
+    // A build for another platform cannot run here: it is installed after verifying its files,
+    // with a version that records it was not started. It only runs on a machine of its platform.
+    // An injected probe stands in for starting the process, so it always runs.
+    internal static string UnverifiedVersion(string release) => "unverified " + release;
+    private async Task<string> ProbeOrSkipAsync(string server, string platform, string release, CancellationToken cancellation)
+    {
+        if (probe is null && platform != HardwareProbe.HostPlatform) return UnverifiedVersion(release);
+        var version = await (probe ?? ProbeAsync)(server, cancellation);
+        CheckVersion(version, release);
+        return version;
     }
     public static async Task<string> ProbeAsync(string server, CancellationToken cancellation)
     {

@@ -141,6 +141,7 @@ public static class ScopedBackendCli
         {
             var code = e switch { BackendException b => b.Code, RecipeException r => r.Code, StorageException s => s.Code,
                 DownloadException d => d.Code, ContractException c => c.Code, _ => "backend-preparation-failed" };
+            if (code == "unsupported-platform") error.WriteLine(e.Message);
             error.WriteLine(e is DownloadException ? DownloadCli.ErrorLine(code) : Messages.ErrorCodeSeeHelp.Format(code));
             if (e is OperationCanceledException) return 130;
             if (code is "backend-incompatible" or "unsupported-platform" or "no-candidate") return 5;

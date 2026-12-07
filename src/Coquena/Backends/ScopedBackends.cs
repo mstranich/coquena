@@ -282,6 +282,8 @@ public sealed class ScopedBackends(ScopeContext context,
 
     public async Task ValidateOfficial(string directory, BackendDownloadSelection selection, CancellationToken cancellation)
     {
+        // A build for another platform cannot start here; its files were already verified.
+        if (probe is null && selection.Platform != HardwareProbe.HostPlatform) return;
         var executable = Path.Combine(directory, BackendCatalog.ServerFile(selection.Platform));
         var version = await (probe ?? BackendInstaller.ProbeAsync)(executable, cancellation);
         BackendInstaller.CheckVersion(version, selection.Release);

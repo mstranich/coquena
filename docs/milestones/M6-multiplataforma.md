@@ -34,7 +34,8 @@ y [comando backend](../design/comandos.md#backend).
   sus bibliotecas acompañantes. El nombre del sistema donde se compiló un artefacto
   (por ejemplo `ubuntu`) es procedencia, no la plataforma: un build `ubuntu-x64`
   es candidato en cualquier Linux x64, con compatibilidad de distribución desconocida.
-- Otra plataforma se rechaza; con `--force` se descarga, verifica y puede lanzarse,
+- Otra plataforma se rechaza; con `--force` se descarga, verifica e instala sin
+  iniciarse, y puede lanzarse,
   marcada como de otra plataforma y advertida en cada inicio.
 - Hardware potencialmente incompatible advierte y sugiere, sin bloquear.
 - Fuera de alcance: Android, Snapdragon, s390x/zDNN, `xcframework` y `ui`.
