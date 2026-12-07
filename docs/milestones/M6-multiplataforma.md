@@ -14,10 +14,10 @@ funcione en ese hardware: averiguarlo es justamente el aporte de quien prueba.
 - **Linux x64 soportado.** Se valida en una distribución rolling (CachyOS) con GPU
   AMD: variantes CPU y Vulkan obligatorias, ROCm a comprobar. Otras distribuciones
   y GPUs se esperan funcionales y se invita a reportar resultados.
-- **macOS experimental.** Compila con Native AOT, ofrece e instala el backend
-  oficial de macOS y pasa una prueba de humo en CI. No se declara soportado
-  hasta una prueba en un equipo real. Si no está listo cuando Linux lo esté,
-  la 0.7.0 sale sin él y macOS llega en una 0.7.x posterior.
+- **macOS soportado como Linux.** Descarga, verifica, instala, lanza y supervisa
+  el backend oficial de macOS, con observación de servicios, logs y TUI. Se valida
+  en macOS x64 (máquina virtual) y con una prueba de humo arm64 en CI; sin un
+  equipo real se anuncia como experimental.
 - **linux-arm64:** se compila, sin validación propia.
 - Windows conserva su soporte actual.
 
@@ -46,8 +46,8 @@ Un commit por tarjeta:
 1. [105](../../specs/105-m6-catalogo-y-compatibilidad/README.md): catálogo de
    artefactos de escritorio y reglas de compatibilidad.
 2. [106](../../specs/106-m6-linux/README.md): instalación y ejecución en Linux.
-3. [107](../../specs/107-m6-macos-experimental/README.md): macOS experimental;
-   no bloquea la versión.
+3. [107](../../specs/107-m6-macos/README.md): instalación y ejecución
+   en macOS; al completarla, M6 queda cerrado.
 4. [108](../../specs/108-m6-release-0-7-0/README.md): publicación de la 0.7.0.
 
 ## Decisiones abiertas
@@ -59,5 +59,5 @@ Un commit por tarjeta:
 ## Posibilidades fuera de M6
 
 Sin compromiso: comando de reporte de compatibilidad anonimizado para
-colaboradores, telemetría de GPU AMD vía sysfs, métricas en macOS, Homebrew
+colaboradores, telemetría de GPU AMD vía sysfs, Homebrew
 y validación de variantes no probadas.

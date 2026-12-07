@@ -1,14 +1,17 @@
 ---
-status: in-progress
+status: complete
 created: 2026-11-25
 priority: high
 created_at: 2026-11-25T17:38:34.348070300Z
-updated_at: 2026-11-25T17:40:59.380743200Z
+updated_at: 2026-12-07T16:15:33.839624Z
+completed_at: 2026-12-07T16:15:33.839624Z
 transitions:
 - status: in-progress
   at: 2026-11-25T17:40:59.380743200Z
+- status: complete
+  at: 2026-12-07T16:15:33.839624Z
 ---
-# Distribución: releases, Scoop, winget y aviso de versión nueva
+# Distribución: releases, Scoop y aviso de versión nueva
 
 ## Objetivo
 
@@ -41,9 +44,9 @@ usuario o de su gestor de paquetes.
 
 ### winget
 
-- Manifiesto portable (zip con el `.exe`), validado con `winget validate`.
 - Paso del workflow que abre el PR en `microsoft/winget-pkgs` en cada release
-  estable (`wingetcreate` o `komac`, con un token como secreto del repositorio).
+  estable (se omite sin el secreto `WINGET_TOKEN`). La publicación sigue en
+  [109](../109-winget/README.md).
 
 ### Aviso de versión nueva
 
@@ -71,8 +74,7 @@ usuario o de su gestor de paquetes.
 
 - Un tag de prueba publica los cuatro artefactos, `SHA256SUMS` y las notas.
 - `scoop install` desde el bucket instala y ejecuta el binario AOT.
-- Manifiesto de winget validado y PR enviado (la aceptación depende de la
-  revisión de Microsoft y no bloquea el cierre).
+- winget: se traslada a [109](../109-winget/README.md).
 - Aviso de versión nueva probado con un endpoint simulado: versión nueva, misma
   versión, prerelease, sin red, desactivado y cada origen de instalación.
 
@@ -124,14 +126,15 @@ probar: falta `clang` en WSL (el runner de GitHub lo trae).
   shim en `scoop\shims`, `coquena --version` = 0.6.0.
 - winget omitido sin `WINGET_TOKEN`.
 
-Falta para cerrar: un tag de prueba que ejecute el workflow (Linux y macOS sin
-probar; WSL no tiene .NET), la primera publicación manual en winget
-(`wingetcreate new`) y el secreto `WINGET_TOKEN`. El manifiesto de Scoop apunta a
+Cierre: la release 0.6.0 ejecutó el workflow completo (Linux y macOS incluidos).
+La primera publicación en winget y el secreto `WINGET_TOKEN` pasan a
+[109](../109-winget/README.md). El manifiesto de Scoop apunta a
 nombres de assets que existen recién desde la primera release con este workflow.
 
 ## Pendiente de confirmar al implementar
 
 - Que el AOT compile y pase la prueba de humo en Linux y macOS (sólo se probó
   en win-x64; ver el ajuste de `libonigwrap`).
-- Que la TUI funcione en la terminal de macOS (sin Mac propia: runner o amigos).
+- Que la TUI funcione en la terminal de macOS: se trata en
+  [107](../107-m6-macos/README.md).
 - Cómo detectar el origen de la instalación (ruta de Scoop, de winget).
