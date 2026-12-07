@@ -41,6 +41,7 @@ internal static class BackendTests
     private sealed class Fixture(Func<string, HttpResponseMessage> response) : HttpMessageHandler
     {
         public List<string> Calls { get; } = [];
+        public List<string?> Authorizations { get; } = [];
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
         {
             cancellation.ThrowIfCancellationRequested();
@@ -48,6 +49,7 @@ internal static class BackendTests
             Check(request.Headers.UserAgent.Count > 0, "GitHub user agent");
             var path = request.RequestUri!.PathAndQuery;
             Calls.Add(path);
+            Authorizations.Add(request.Headers.Authorization?.ToString());
             return Task.FromResult(response(path));
         }
     }
@@ -180,6 +182,21 @@ internal static class BackendTests
             var code = BackendCli.Run(["backend", "remote", "cuda@13", "--release", "b10009"], output, error, Unknown, source);
             Check(code == 0 && error.ToString().Length == 0 && output.ToString().Contains(Messages.BackendChoice(true)) && output.ToString().Contains("[unknown]"), "CLI explicit unknown diagnostics");
             Check(output.ToString().Contains(Messages.BackendQueryOnly) && !output.ToString().Contains("digest"), "consultation only no backend hash");
+        }
+        // Each suite runs in its own process, so the variable does not reach other suites.
+        using (var fixture = new Fixture(path => path.Contains("?per_page") ? Page(newerCpu) : new(HttpStatusCode.NotFound)))
+        using (var client = new HttpClient(fixture))
+        {
+            var previous = Environment.GetEnvironmentVariable("GITHUB_TOKEN");
+            try
+            {
+                Environment.SetEnvironmentVariable("GITHUB_TOKEN", "fixture-token");
+                await new OfficialBackendSource(client).ResolveAsync(hardware, null, "latest");
+                Environment.SetEnvironmentVariable("GITHUB_TOKEN", null);
+                await new OfficialBackendSource(client).ResolveAsync(hardware, null, "latest");
+            }
+            finally { Environment.SetEnvironmentVariable("GITHUB_TOKEN", previous); }
+            Check(fixture.Authorizations is ["Bearer fixture-token", null], "GITHUB_TOKEN authenticates the API query only when defined");
         }
         using (var fixture = new Fixture(path => path.Contains("?per_page") ? Page(Release("b5", "cpu-arm64")) : path.EndsWith("/tags/b3") ? Ok(older with { Tag = "b3", Assets = Release("b3", "cpu-x64").Assets }) : new(HttpStatusCode.NotFound)))
         using (var client = new HttpClient(fixture))

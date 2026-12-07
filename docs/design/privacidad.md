@@ -23,6 +23,13 @@ la actualización queda a cargo de la persona o de su gestor de paquetes.
 La consulta corre en segundo plano y un fallo no se informa. No se hace en CI, con
 `COQUENA_NO_UPDATE_CHECK` definida ni con `coquena config update-check off`.
 
+## Catálogo de backends oficiales
+
+La consulta de releases de llama.cpp en la API de GitHub es anónima. Si
+`GITHUB_TOKEN` está definida, se envía sólo a esa API para ampliar el límite de
+consultas, que las direcciones compartidas (como los runners de CI) agotan; no se
+guarda, no se registra ni acompaña la descarga de artefactos.
+
 ## Contenido compartible
 
 No se publican nombres de usuario local o de equipo, correo personal, directorios

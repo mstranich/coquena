@@ -101,6 +101,10 @@ public sealed class OfficialBackendSource(HttpClient client)
         request.Headers.UserAgent.ParseAdd("Coquena/0.1");
         request.Headers.Accept.ParseAdd("application/vnd.github+json");
         request.Headers.Add("X-GitHub-Api-Version", "2022-11-28");
+        // Anonymous queries share 60 per hour per address (CI runners exhaust them). A token in
+        // GITHUB_TOKEN raises that limit; it goes only to this API host and is never stored.
+        if (Environment.GetEnvironmentVariable("GITHUB_TOKEN") is { Length: > 0 } token)
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
         using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation);
         if (response.StatusCode == HttpStatusCode.NotFound) return null;
         if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
