@@ -303,8 +303,8 @@ Retirar un companion compartido conserva los presets, pero sus referencias queda
 El estado que realmente importa al lanzar no es el del modelo sino el del **preset**, y se
 deriva de la disponibilidad de sus archivos:
 
-- **Servible:** su modelo y los companions referenciados por su configuración efectiva
-  están disponibles. No garantiza que el backend consiga cargarlos.
+- **Servible:** su modelo y los companions y plantillas de chat referenciados por su
+  configuración efectiva están disponibles. No garantiza que el backend consiga cargarlos.
 - **No servible:** alguno no está disponible, o la referencia está rota porque se quitó
   del registro. El inicio del servidor se rechaza, sin omitir el preset; véase [servidores.md](servidores.md).
 

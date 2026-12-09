@@ -173,7 +173,8 @@ internal static class RecipeEditCli
                         break;
                     case "bind" when positional.Count == 4:
                         if (!positional[3].StartsWith("model://", StringComparison.Ordinal) &&
-                            !positional[3].StartsWith("companion://", StringComparison.Ordinal)) throw Invalid();
+                            !positional[3].StartsWith("companion://", StringComparison.Ordinal) &&
+                            !positional[3].StartsWith("template://", StringComparison.Ordinal)) throw Invalid();
                         path = ["presets", name!, "args", PresetArgument(positional[2])];
                         value = RecipeWriter.String(positional[3]);
                         break;

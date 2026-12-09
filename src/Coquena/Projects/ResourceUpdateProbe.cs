@@ -11,7 +11,7 @@ public sealed class ResourceUpdateProbe(HuggingFaceStore models,
     IModelSelectionInteraction interaction)
 {
     public async Task<JsonObject> CheckAsync(PreparationRequest request, JsonObject resource,
-        JsonObject installation, CancellationToken cancellation = default)
+        JsonObject installation, CancellationToken cancellation = default, string? localPath = null)
     {
         var result = new JsonObject { ["key"] = request.Key, ["kind"] = request.Kind,
             ["resource-id"] = resource["resource-id"]!.DeepClone(),
@@ -21,6 +21,17 @@ public sealed class ResourceUpdateProbe(HuggingFaceStore models,
         { result["status"] = "not-applicable"; return result; }
         try
         {
+            if (request.Kind == "template")
+            {
+                var current = installation["selection"]!["templateSelection"]!.AsObject();
+                result["current"] = current.DeepClone();
+                var check = await Coquena.Templates.ScopedTemplates.CheckAsync(current, localPath ?? "", models, cancellation);
+                result["status"] = check.Status;
+                if (check.ObservedCommit is { } commit) result["observed-commit"] = commit;
+                if (check.Diagnostic is { } diagnostic) result["diagnostic"] = System.Text.Json.JsonSerializer.SerializeToNode(diagnostic, ContractJsonContext.Default.MessageData);
+                if (check.Proposed is { } templateProposal) result["proposed"] = templateProposal;
+                return result;
+            }
             if (request.Kind == "backend")
             {
                 var current = installation["selection"]!["backendSelection"]!;
@@ -83,10 +94,10 @@ public sealed class ResourceUpdateProbe(HuggingFaceStore models,
                 (ModelSelection.NameQuantization(path) is not string quant || quant.Equals(parsed.Quantization, StringComparison.OrdinalIgnoreCase)) &&
                 ModelSelection.NameRole(path) == (parsed.CompanionType == "mmproj" ? ModelRole.Mmproj : parsed.CompanionType == "mtp" ? ModelRole.Mtp : ModelRole.Principal));
         }
-        catch (Exception error) when (error is ModelSourceException or BackendException or HttpRequestException or IOException)
+        catch (Exception error) when (error is ModelSourceException or BackendException or HttpRequestException or IOException or Coquena.Templates.TemplateSourceException)
         {
             result["status"] = "query-failed";
-            result["diagnostic"] = error switch { ModelSourceException m => m.Code, BackendException b => b.Code, _ => "remote-unavailable" };
+            result["diagnostic"] = error switch { ModelSourceException m => m.Code, BackendException b => b.Code, Coquena.Templates.TemplateSourceException t => t.Code, _ => "remote-unavailable" };
             return result;
         }
     }

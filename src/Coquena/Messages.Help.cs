@@ -17,6 +17,7 @@ public static partial class Messages
           backend (runtime)                Query and prepare backends by scope
           model                            Download and manage models
           model companion                  Manage mmproj and MTP companions
+          template                         Manage chat templates
           download                         Query and control downloads
           preset                           Create and configure model presets
             Also apply, withdraw, chat, load and unload; see Presets
@@ -31,6 +32,7 @@ public static partial class Messages
             [--dry-run|--yes]
                                            Delete what is not used
             --model --companion --backend  Filter types in usage and clean
+            --template                     Also filter chat templates
             --select reference             Choose resources; repeatable option
             --downloads                    Include preparation of stopped downloads
           project list [--json]            List known projects and their state
@@ -42,7 +44,8 @@ public static partial class Messages
             --checksum                     Check the SHA-256 of each file
             --select reference             Choose a resource to audit; repeatable
             --include-unused               Include unused installations (global)
-            References: backend://cuda@12, model://key, companion://key.
+            References: backend://cuda@12, model://key, companion://key,
+            template://key.
             Backend by alias: backend://alias or backend://project/alias.
             Also model://author/repository:quantization.
             Companions: companion://author/repository#type:quantization.
@@ -140,6 +143,16 @@ public static partial class Messages
                 [--quantization <type> | --weight <file>] [--type <role>]
             Save the definitions in the selected YAML.
 
+        Chat templates:
+          template list | show <name>      Query origin, revision, path and state
+          template add <path> --name <name> [--yes]
+            Register a local file in place, without copying it
+          template download <owner/repository[?file=…&rev=…]|URL>
+            Download a template; without file, chat_template.jinja
+          template remove <name>           Remove own files; keep external ones
+          template extract <model|GGUF path> <file> [--yes]
+            Copy the embedded template to a file outside management
+
         Downloads:
           download list [--model|--companion|--backend]
             List downloads; filter by resource type
@@ -161,7 +174,8 @@ public static partial class Messages
         Presets:
           preset list | show <name>
           preset set <preset> <argument> <yaml-value>
-          preset bind <preset> <argument> <model://key|companion://key>
+          preset bind <preset> <argument> <reference>
+            reference: model://key, companion://key or template://key
           preset unset <preset> <argument>
           preset clone <origin> <name>
           preset remove <name>

@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text;
 using Coquena.Configuration;
+using Coquena.Storage;
 
 namespace Coquena.Recipes;
 
@@ -26,6 +27,52 @@ public interface IArgumentIniCodec
 // Reuses the bounded b11482 codec/evidence from 010; no claim for another build.
 public sealed class LlamaB11482ArgumentAdapter : IArgumentAdapter, IArgumentIniCodec
 {
+    private static readonly (string Argument, string ConflictsWith)[] Conflicts = [("chat-template-file", "chat-template")];
+
+    internal static void ValidateConflicts(ValidatedArgumentBlock block, IReadOnlySet<string>? inherited = null)
+    {
+        var destination = block.Scope == "server" ? "cli" : "ini";
+        ValidatedArgument? Emitting(string name) => block.Arguments.Values.FirstOrDefault(a =>
+            (a.Definition?.Get("emit")?.Get(destination)?.Get("name")?.Text ?? ParameterCatalog.Find(a.Name)?.Name ?? a.Name) == name);
+        foreach (var (argument, other) in Conflicts)
+        {
+            var first = Emitting(argument);
+            var second = Emitting(other);
+            var conflict = first is not null && (second is not null || inherited?.Contains(other) == true) ? first
+                : second is not null && inherited?.Contains(argument) == true ? second : null;
+            if (conflict is not null)
+                throw conflict.Value.Error("argument-conflicts", "validation", Messages.RecipeDeclarativeRelationUnsatisfied.Format(argument, other));
+        }
+    }
+
+    internal static IReadOnlySet<string> ServiceOptions(IReadOnlyList<string> arguments)
+    {
+        var options = new HashSet<string>(StringComparer.Ordinal);
+        for (var i = 0; i < arguments.Count; i++)
+        {
+            var token = arguments[i];
+            if (!token.StartsWith("--", StringComparison.Ordinal)) continue;
+            var parts = token[2..].Split('=', 2);
+            var definition = ParameterCatalog.Find(parts[0]);
+            options.Add(definition?.Name ?? parts[0]);
+            if (parts.Length == 1 && definition is not null && definition.Type is not ("boolean" or "flag")) i++;
+        }
+        return options;
+    }
+
+    internal static void ValidatePresetConflicts(IReadOnlySet<string> inherited, string ini, string preset)
+    {
+        var options = new HashSet<string>(inherited, StringComparer.Ordinal);
+        foreach (var line in ini.Split('\n'))
+        {
+            var separator = line.IndexOf('=');
+            if (separator >= 0) options.Add(line[..separator].Trim());
+        }
+        foreach (var (argument, other) in Conflicts)
+            if (options.Contains(argument) && options.Contains(other))
+                throw new StorageException("argument-conflicts", preset + " — " + Messages.RecipeDeclarativeRelationUnsatisfied.Format(argument, other));
+    }
+
     public IArgumentIniCodec IniCodec => this;
     public bool Supports(string name, string scope, string destination) => destination == "cli"
         ? name is not ("load-on-startup" or "stop-timeout")
@@ -214,7 +261,7 @@ public static class ArgumentEmission
 
         string Scalar(RecipeValue item)
         {
-            var reference = ArgumentValidation.Reference(recipe, item, argument.Literal, canonical);
+            var reference = ArgumentValidation.Reference(recipe, item, argument.Literal, canonical, argument.Name);
             var text = reference is not null
                 ? resolve?.Invoke(reference) ?? throw item.Error("unresolved-resource-reference", "emission", Messages.RecipeTheReferenceRequiresAResolvedInputPath.ToString())
                 : item.Kind switch

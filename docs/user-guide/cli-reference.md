@@ -83,6 +83,19 @@ used. `server` is an alias of `service`.
 `model companion` provides the same commands. Downloads use
 `<repository#type[:quantization]>`, where `type` is `mmproj` or `mtp`.
 
+## Chat templates
+
+Use `--global` to select the global registry.
+
+| Command | Action |
+| --- | --- |
+| `template list` | List registered templates |
+| `template show <name>` | Show the source, local path, and availability |
+| `template add <path> --name <name> [--yes]` | Register or replace an external template |
+| `template download <source>` | Download from Hugging Face or an HTTP(S) URL |
+| `template remove <name>` | Remove an unused template from the registry and keep external files |
+| `template extract <model-or-gguf-path> <output> [--yes]` | Copy an embedded template to a file |
+
 ## Downloads
 
 | Command | Purpose |
@@ -122,7 +135,7 @@ used. `server` is an alias of `service`.
 | `project forget <id>... \| --inaccessible [--dry-run\|--yes]` | Forget projects; deletes no files |
 | `combination list\|forget <id>` | Show or forget combinations |
 
-`usage` and `prune` accept `-f <file>`, `--project <id>`, `--model`, `--companion`,
+`usage` and `prune` accept `-f <file>`, `--project <id>`, `--model`, `--companion`, `--template`,
 `--backend`, `--select <reference>`, and `--downloads`. See [Disk space](maintenance.md#disk-space).
 
 `update`, `upgrade`, and `verify` accept a repeatable `--select <reference>`, such

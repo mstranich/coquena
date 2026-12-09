@@ -22,10 +22,10 @@ internal sealed record MaintenanceOptions(string Verb, bool Global, IReadOnlyLis
                 else if (arg == "--project") projects.Add(args[i]);
                 else resources.Add(ResourceSelector.Parse(args[i]));
             }
-            else if (arg is "--global" or "--model" or "--companion" or "--backend" or "--downloads" or "--dry-run" or "--yes")
+            else if (arg is "--global" or "--model" or "--companion" or "--template" or "--backend" or "--downloads" or "--dry-run" or "--yes")
             {
                 if (!flags.Add(arg)) throw new ArgumentException();
-                if (arg is "--model" or "--companion" or "--backend") kinds.Add(arg[2..]);
+                if (arg is "--model" or "--companion" or "--template" or "--backend") kinds.Add(arg[2..]);
             }
             else throw new ArgumentException();
         }

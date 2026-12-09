@@ -15,6 +15,7 @@ public static partial class Messages
     public static readonly Text UpgradeRestartNotice = new("Running services keep the previous version until they are restarted.");
     public static readonly Text UpdateCompanion = new("Companion {0}");
     public static readonly Text UpdateModel = new("Model {0}");
+    public static readonly Text UpdateTemplate = new("Chat template {0}");
     public static readonly Text UpdateNewVersion = new("new version");
     public static readonly Text UpdateRevision = new("revision {0} → {1}");
     public static readonly Text UpdateNextStart = new("{0}; it will be used on the next start");

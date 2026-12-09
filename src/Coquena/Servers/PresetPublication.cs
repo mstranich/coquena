@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using Coquena.Configuration;
 using Coquena.Contracts;
 using Coquena.Projects;
+using Coquena.Recipes;
 using Coquena.Storage;
 
 namespace Coquena.Servers;
@@ -78,8 +79,14 @@ public sealed class PresetPublication(ScopeStore consumer, ScopeStore target, st
         var affected = oldEntries.Concat(proposed).Select(p => p!["name"]!.GetValue<string>()).Distinct(StringComparer.Ordinal)
             .Where(name => !JsonNode.DeepEquals(oldEntries.SingleOrDefault(p => p!["name"]!.GetValue<string>() == name),
                 proposed.SingleOrDefault(p => p!["name"]!.GetValue<string>() == name))).ToArray();
+        var active = remote.Documents.GetValueOrDefault(target.RuntimeDocumentPath(serviceId, "active"))?["data"];
+        var inherited = LlamaB11482ArgumentAdapter.ServiceOptions(stopped ? [] :
+            (active?["execution"]?["arguments"]?.AsArray() ?? []).Select(a => a!.GetValue<string>()).ToArray());
         foreach (var preset in presets.Where(p => affected.Contains(p.Name, StringComparer.Ordinal)))
+        {
+            LlamaB11482ArgumentAdapter.ValidatePresetConflicts(inherited, preset.Ini, preset.Name);
             RecipeRegistry.ValidateRuntimeBindings(own, preset.Resources);
+        }
         if (affected.Length == 0)
         {
             if (!stopped && router is not null)

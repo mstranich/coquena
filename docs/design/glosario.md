@@ -10,6 +10,7 @@
 | Plataforma | Sistema operativo y arquitectura de un equipo o artefacto, como `linux-x64`; distinta del sistema donde se compiló el artefacto. |
 | Modelo | Unidad de pesos principal, posiblemente dividida en shards. |
 | Companion | Recurso auxiliar independiente, como proyector o modelo de especulación. |
+| Plantilla de chat | Recurso gestionado con la plantilla Jinja que usa el backend para armar el prompt; se referencia con `template://`. |
 | Preset | Definición nombrada de modelo, companions y argumentos; puede publicarse como entrada del router. |
 | Combinación | Archivos YAML seleccionados y su orden; produce una intención efectiva. |
 | Override | Capa que modifica una intención anterior; omitir conserva, valor vacío desasigna. |

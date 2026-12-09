@@ -67,6 +67,25 @@ public static class GgufInspection
         return new((uint)version, tensors, index, total, tensorTotal, hints, fileType);
     }
 
+    // The embedded chat template (tokenizer.chat_template), or null when the header has none.
+    public static async Task<string?> ReadChatTemplateAsync(Stream stream, int limit, CancellationToken cancellation = default)
+    {
+        var reader = new HeaderReader(stream, cancellation);
+        if (!(await reader.Read(4)).Span.SequenceEqual("GGUF"u8)) throw new GgufException("invalid", Messages.ModelGGUFMagicMissing.ToString());
+        if (await reader.Number(4) is not (2 or 3)) throw new GgufException("unsupported", Messages.ModelOnlyLittleEndianGgufSupported.ToString());
+        _ = await reader.Number(8);
+        var count = await reader.Number(8);
+        if (count > 1000000) throw new GgufException("limit", Messages.ModelTooManyGGUFKeysForBoundedInspection.ToString());
+        for (ulong i = 0; i < count; i++)
+        {
+            var key = await reader.Text(1024);
+            var type = await reader.Number(4);
+            if (key == "tokenizer.chat_template" && type == 8) return await reader.LargeText(limit);
+            await reader.SkipValue(type, 0);
+        }
+        return null;
+    }
+
     // First shard only; locate exact siblings in this directory, never recursively or by similarity.
     public static GgufUnit Inspect(string firstPath, CancellationToken cancellation = default)
     {
@@ -195,6 +214,19 @@ public static class GgufInspection
             var n = await Number(8);
             if (n > (ulong)max) throw new GgufException("limit", Messages.ModelGGUFTextExceedsInspectionLimit.ToString());
             try { return Utf8.GetString((await Read((int)n)).Span); }
+            catch (DecoderFallbackException) { throw new GgufException("invalid", Messages.ModelGGUFTextIsNotValidUTF.ToString()); }
+        }
+        // Text longer than the scratch buffer, such as a chat template.
+        public async ValueTask<string> LargeText(int max)
+        {
+            var n = await Number(8);
+            if (n > (ulong)max) throw new GgufException("limit", Messages.ModelGGUFTextExceedsInspectionLimit.ToString());
+            if ((long)n > MaxHeaderBytes - consumed) throw new GgufException("limit", Messages.ModelHeaderExceedsMiB.ToString());
+            var buffer = new byte[(int)n];
+            try { await stream.ReadExactlyAsync(buffer, cancellation); }
+            catch (EndOfStreamException) { throw new GgufException("invalid", Messages.ModelTruncatedGGUFHeader.ToString()); }
+            consumed += (long)n;
+            try { return Utf8.GetString(buffer); }
             catch (DecoderFallbackException) { throw new GgufException("invalid", Messages.ModelGGUFTextIsNotValidUTF.ToString()); }
         }
         private async ValueTask Skip(ulong n)

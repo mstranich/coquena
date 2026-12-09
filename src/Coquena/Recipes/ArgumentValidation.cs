@@ -5,7 +5,8 @@ namespace Coquena.Recipes;
 
 public sealed record ArgumentBackend(string? Distribution = null, string? Build = null, IReadOnlySet<string>? Capabilities = null);
 public sealed record ArgumentDiagnostic(string Code, RecipeOrigin Origin, string Detail);
-public sealed record ArgumentReference(string Kind, string Name, bool Canonical = false);
+// Local marks a chat template written directly in args as a local file path.
+public sealed record ArgumentReference(string Kind, string Name, bool Canonical = false, bool Local = false);
 public sealed record ValidatedArgument(string Name, RecipeValue Value, RecipeValue? Definition, ArgumentReference? Reference, bool Literal);
 public sealed record ValidatedArgumentBlock(string Scope, string Key, IReadOnlyDictionary<string, ValidatedArgument> Arguments, IReadOnlyList<ArgumentDiagnostic> Diagnostics);
 
@@ -19,6 +20,7 @@ public static class ArgumentValidation
             blocks.Add(Block(recipe, schema, server, "server", "service", EffectiveRecipe.Mode(server) ?? recipe.ArgsMode, backend));
         foreach (var preset in recipe.Root.Get("presets")?.Fields ?? new Dictionary<string, RecipeValue>())
             blocks.Add(Block(recipe, schema, preset.Value, "preset", preset.Key, recipe.PresetArgsMode(preset.Key), backend));
+        foreach (var block in blocks) LlamaB11482ArgumentAdapter.ValidateConflicts(block);
         return blocks.AsReadOnly();
     }
 
@@ -28,7 +30,12 @@ public static class ArgumentValidation
         var failures = new List<ArgumentDiagnostic>();
         void Inspect(RecipeValue value, string scope, string key, string mode)
         {
-            try { failures.AddRange(Block(recipe, candidate, value, scope, key, mode, backend).Diagnostics); }
+            try
+            {
+                var block = Block(recipe, candidate, value, scope, key, mode, backend);
+                LlamaB11482ArgumentAdapter.ValidateConflicts(block);
+                failures.AddRange(block.Diagnostics);
+            }
             catch (RecipeException e) { failures.Add(new(e.Code, e.Origin, e.Detail)); }
         }
         if (recipe.Root.Get("service")?.Get("server") is { } server) Inspect(server, "server", "service", EffectiveRecipe.Mode(server) ?? recipe.ArgsMode);
@@ -58,7 +65,7 @@ public static class ArgumentValidation
                 if (!ArgumentSchema.Matches(definition, value)) throw value.Error("invalid-argument-value", "validation", Messages.RecipeTheValueDoesNotSatisfyTheArgument.ToString());
                 Availability(definition, backend, diagnostics);
             }
-            var reference = Reference(recipe, value, literal, scope == "preset");
+            var reference = Reference(recipe, value, literal, scope == "preset", name);
             // Lists can contain references as well. Validate identity before resolution.
             foreach (var item in value.Items) Reference(recipe, item, false, scope == "preset");
             if (!arguments.TryAdd(name, new(name, value, definition, reference, literal)))
@@ -99,15 +106,34 @@ public static class ArgumentValidation
         return value.Kind == RecipeKind.Sequence && value.Items.Any(x => ArgumentSchema.Equal(x, condition.Get("contains")!));
     }
 
-    internal static ArgumentReference? Reference(EffectiveRecipe recipe, RecipeValue value, bool literal, bool canonical = false)
+    public const string TemplateArgument = "chat-template-file";
+
+    internal static ArgumentReference? Reference(EffectiveRecipe recipe, RecipeValue value, bool literal, bool canonical = false, string? argument = null)
     {
         if (literal || value.Kind != RecipeKind.String) return null;
         var text = value.Text!;
-        var kind = text.StartsWith("model://", StringComparison.Ordinal) ? "model" : text.StartsWith("companion://", StringComparison.Ordinal) ? "companion" : null;
+        var kind = text.StartsWith("model://", StringComparison.Ordinal) ? "model" : text.StartsWith("companion://", StringComparison.Ordinal) ? "companion"
+            : text.StartsWith("template://", StringComparison.Ordinal) ? "template" : null;
         if (kind is null)
         {
             // The direct selector form is reserved for preset arguments.
             if (!canonical) return null;
+            // A chat template is written directly as a path or a remote origin. Explicit
+            // paths are always local; other values are local when the file exists.
+            if (argument == TemplateArgument)
+            {
+                var local = Coquena.Templates.TemplateSource.IsExplicitLocal(text) || File.Exists(recipe.Selection.ResolvePath(text));
+                if (local)
+                {
+                    if (!File.Exists(recipe.Selection.ResolvePath(text)))
+                        throw value.Error("template-file-not-found", "validation", Messages.TemplateLocalFileNotFound.ToString());
+                    return new("template", text, true, true);
+                }
+                try { _ = Coquena.Templates.TemplateSource.ParseShort(text); }
+                catch (Coquena.Templates.TemplateSourceException)
+                { throw value.Error("invalid-template-source", "validation", Messages.TemplateNeitherFileNorOrigin.ToString()); }
+                return new("template", text, true);
+            }
             try
             {
                 var request = Coquena.Models.ModelRequest.Parse(text);
@@ -116,10 +142,12 @@ public static class ArgumentValidation
             catch (Coquena.Models.ModelSourceException) { return null; }
         }
         var name = text[(text.IndexOf("://", StringComparison.Ordinal) + 3)..];
-        if (recipe.Root.Get(kind == "model" ? "models" : "companions")?.Fields.Keys.Any(key => key.Equals(name, StringComparison.OrdinalIgnoreCase)) != true)
+        if (recipe.Root.Get(Group(kind))?.Fields.Keys.Any(key => key.Equals(name, StringComparison.OrdinalIgnoreCase)) != true)
             throw value.Error("unknown-resource-reference", "validation", Messages.RecipeTypedReferenceNotFound.ToString());
         return new(kind, name);
     }
+
+    internal static string Group(string kind) => kind switch { "model" => "models", "companion" => "companions", "template" => "templates", _ => throw new ArgumentOutOfRangeException(nameof(kind)) };
 
     private static void Availability(RecipeValue definition, ArgumentBackend? backend, List<ArgumentDiagnostic> diagnostics)
     {

@@ -118,16 +118,16 @@ public sealed class RecipeImporter(ScopeContext context)
             {
                 value = ParameterIntention(sourceSchema!, key, source.SourceRoot);
             }
-            else value = source.SourceRoot.Get(kind switch { "service" => "service", "preset" => "presets", "model" => "models", _ => "companions" }) is { } group
+            else value = source.SourceRoot.Get(kind switch { "service" => "service", "preset" => "presets", "model" => "models", "template" => "templates", _ => "companions" }) is { } group
                 ? kind == "service" ? group : group.Get(key)! : throw new StorageException("invalid-import-intention", Messages.ProjectSourceEntityMissing.ToString());
             if (kind == "preset")
             {
                 var fields = value.Fields.ToDictionary(StringComparer.Ordinal);
                 fields.TryAdd("strict-args", source.SourceRoot.Get("strict-args") ?? new(RecipeKind.Boolean, Origin, "false")); value = value.WithFields(fields);
             }
-            if (kind is "model" or "companion" or "param")
+            if (kind is "model" or "companion" or "template" or "param")
             {
-                var group = kind == "model" ? "models" : kind == "companion" ? "companions" : "parameters";
+                var group = kind switch { "model" => "models", "companion" => "companions", "template" => "templates", _ => "parameters" };
                 var values = common.GetValueOrDefault(group)?.Fields.ToDictionary(StringComparer.Ordinal) ?? [];
                 var previous = kind == "param" && destinationSchema?.Definitions.ContainsKey(key) == true
                     ? ParameterIntention(destinationSchema, key, destinationRecipe!.SourceRoot) : values.GetValueOrDefault(key);
@@ -239,14 +239,15 @@ public sealed class RecipeImporter(ScopeContext context)
         // them to the published consumer definitions.
         var preparationPresets = candidate.GetValueOrDefault("presets")?.Fields.ToDictionary(StringComparer.Ordinal) ?? [];
         var synthetic = 0;
-        foreach (var entity in chosen.Entities.Where(e => e.Selector.StartsWith("model:", StringComparison.Ordinal) || e.Selector.StartsWith("companion:", StringComparison.Ordinal)))
+        foreach (var entity in chosen.Entities.Where(e => e.Selector.StartsWith("model:", StringComparison.Ordinal) || e.Selector.StartsWith("companion:", StringComparison.Ordinal) ||
+            e.Selector.StartsWith("template:", StringComparison.Ordinal)))
         {
             var split = entity.Selector.IndexOf(':'); var kind = entity.Selector[..split]; var key = entity.Selector[(split + 1)..];
             string syntheticKey; do { syntheticKey = "import-resource-" + synthetic++; } while (preparationPresets.ContainsKey(syntheticKey));
             preparationPresets[syntheticKey] = Map(new()
             {
                 ["strict-args"] = new(RecipeKind.Boolean, Origin, "false"),
-                ["args"] = Map(new() { ["model"] = Text(kind + "://" + key) })
+                ["args"] = Map(new() { [kind == "template" ? "chat-template-file" : "model"] = Text(kind + "://" + key) })
             });
         }
         if (preparationPresets.Count != 0) candidate["presets"] = Map(preparationPresets);
@@ -393,6 +394,13 @@ public sealed class RecipeImporter(ScopeContext context)
             if (kind is "model" or "companion" && value.Kind == RecipeKind.Map && value.Get("repository") is null)
                 for (var i = 0; i < (value.Get("files")?.Items.Count ?? 0); i++)
                     if (!Path.IsPathFullyQualified(value.Get("files")!.Items[i].Text!)) pathBases[prefix + "/files/" + i] = selection.Base;
+            // A chat template file written directly in a preset keeps its original base.
+            if (kind == "preset" && value.Get("args")?.Get(ArgumentValidation.TemplateArgument) is { Kind: RecipeKind.String } direct &&
+                !Path.IsPathFullyQualified(direct.Text!) && (Coquena.Templates.TemplateSource.IsExplicitLocal(direct.Text!) ||
+                    File.Exists(Path.GetFullPath(direct.Text!, selection.Base))))
+                pathBases[prefix + "/args/" + ArgumentValidation.TemplateArgument] = selection.Base;
+            if (kind == "template" && value.Kind == RecipeKind.Map && value.Get("repository") is null && value.Get("url") is null &&
+                value.Get("file") is { } file && !Path.IsPathFullyQualified(file.Text!)) pathBases[prefix + "/file"] = selection.Base;
             if (kind == "service")
                 foreach (var key in new[] { "backend/executable", "server/logs/directory", "server/hooks/start-failed/command" })
                 {

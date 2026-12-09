@@ -128,7 +128,7 @@ public static class RecipeReader
             {
                 "service" => categories.Contains("service"),
                 "presets" => categories.Contains("presets"),
-                "models" or "companions" => categories.Contains("model"),
+                "models" or "companions" or "templates" => categories.Contains("model"),
                 "parameters" => categories.Contains("params"),
                 "strict-args" => categories.Contains("service") || categories.Contains("presets"),
                 _ => true
@@ -138,7 +138,7 @@ public static class RecipeReader
         if (selection.FilterUnusedModels)
         {
             needed = new(StringComparer.OrdinalIgnoreCase);
-            var lightLayers = selectedLayers.Select(raw => Expand(raw.WithFields(raw.Fields.Where(p => p.Key is not ("models" or "companions")).ToDictionary(StringComparer.Ordinal)), variables, "root")).ToArray();
+            var lightLayers = selectedLayers.Select(raw => Expand(raw.WithFields(raw.Fields.Where(p => p.Key is not ("models" or "companions" or "templates")).ToDictionary(StringComparer.Ordinal)), variables, "root")).ToArray();
             var lightRoot = lightLayers.Aggregate(RecipeValue.Map(effective.Origin), (previous, next) => Merge(previous, next, "root"));
             if (lightRoot.Get("service")?.Get("server")?.Get("args") is { } serverArgs) CollectReferences(serverArgs, needed);
             foreach (var preset in lightRoot.Get("presets")?.Fields.Values ?? [])
@@ -192,14 +192,14 @@ public static class RecipeReader
     {
         if (value.Kind == RecipeKind.Map && value.Get("literal") is not null) return;
         if (value.Kind == RecipeKind.String)
-            foreach (var kind in new[] { "model", "companion" })
+            foreach (var kind in new[] { "model", "companion", "template" })
                 if (value.Text!.StartsWith(kind + "://", StringComparison.Ordinal)) names.Add(kind + ":" + value.Text[(kind.Length + 3)..]);
         foreach (var child in value.Fields.Values.Concat(value.Items)) CollectReferences(child, names);
     }
     internal static RecipeValue FilterModels(RecipeValue root, HashSet<string> needed)
     {
         var fields = root.Fields.ToDictionary(StringComparer.Ordinal);
-        foreach (var pair in new[] { ("models", "model"), ("companions", "companion") })
+        foreach (var pair in new[] { ("models", "model"), ("companions", "companion"), ("templates", "template") })
             if (fields.GetValueOrDefault(pair.Item1) is { Kind: RecipeKind.Map } entries)
                 fields[pair.Item1] = entries.WithFields(entries.Fields.Where(p => needed.Contains(pair.Item2 + ":" + p.Key)).ToDictionary(StringComparer.Ordinal));
         return root.WithFields(fields);

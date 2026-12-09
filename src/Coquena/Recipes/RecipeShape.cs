@@ -23,6 +23,8 @@ internal static partial class RecipeShape
     // A model: "owner/repository:quantization" or a map; companions only take the map.
     internal sealed record Resource(bool Companion, Map Fields, string? Description = null) : Shape(Description);
     internal sealed record Reference(string Name, string? Description = null) : Shape(Description);
+    // A chat template: owner/repository[?file=…&rev=…], an HTTP(S) URL or a map.
+    internal sealed record Template(Map Fields, string? Description = null) : Shape(Description);
 
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9-]*$", RegexOptions.CultureInvariant)]
     internal static partial Regex ArgumentName();
@@ -43,6 +45,12 @@ internal static partial class RecipeShape
          F("quantization", Text("Quantization to download from the repository. Alternative to files; they are not combined.")),
          F("files", new List(Text(), "Weight files: repository paths, as an alternative to quantization, or local paths without repository. Do not mix local and remote.")),
          .. companion ? [F("type", Text("Companion role: mmproj or mtp."))] : Array.Empty<Field>()]);
+
+    private static readonly Map TemplateFields = Fields(null,
+        F("repository", Text("Hugging Face repository as publisher/repository. Exclusive with url and with file alone.")),
+        F("url", Text("HTTP(S) address of the template. Its content is not versioned; update compares it by hash. Accepts neither rev nor file.")),
+        F("rev", Text("Commit, branch or tag of the repository. When omitted, main and then master are tried; pinned to a commit on resolution.")),
+        F("file", Text("With repository, the path inside the repository (default chat_template.jinja). Alone, a local path relative to the recipe.")));
 
     private static Map EmitTarget(bool cli) => Fields(cli ? "Emission as a server command-line argument." : "Emission as a key of the presets INI file.",
         [F("name", Text(cli ? "Argument name without --. When omitted, the canonical name is used." : "Exact INI key. When omitted, the canonical name is used.")),
@@ -105,6 +113,8 @@ internal static partial class RecipeShape
             "Parameters available to server and presets: argument name without -- → definition. A later layer replaces the whole definition; null removes it.")),
         F("models", new Entries(new Resource(false, ResourceFields(false)), false, "Models by key. Short form publisher/repository:quantization or a map; presets reference them as model://key.")),
         F("companions", new Entries(new Resource(true, ResourceFields(true)), false, "Auxiliary model files (mmproj, mtp) by key.")),
+        F("templates", new Entries(new Template(TemplateFields), false,
+            "Chat templates by key. Short form publisher/repository[?file=…&rev=…] or an HTTP(S) URL, or a map; presets reference them as template://key in chat-template-file.")),
         F("presets", new Entries(Fields("Preset published as name/key.",
             F("enable", Bool("Publishes the preset. Default true; when disabled it keeps its definition.")),
             F("warmup", Bool("Preloads the model on publication. Default false.")), F("strict-args", Mode),
@@ -154,6 +164,10 @@ internal static partial class RecipeShape
                     foreach (var item in value.Items)
                         if (item.Kind is RecipeKind.Map or RecipeKind.Sequence or RecipeKind.Null)
                             throw item.Error("invalid-argument-item", "structure", Messages.RecipeTheArgumentListRequiresNonNullScalars.ToString());
+                break;
+            case Template template:
+                if (value.Kind == RecipeKind.String) return;
+                Validate(value, template.Fields, beforeInterpolation);
                 break;
             case Resource resource:
                 if (!resource.Companion && value.Kind == RecipeKind.String) { if (!beforeInterpolation) RecipeStructure.ShortModel(value); return; }
@@ -266,6 +280,10 @@ internal static partial class RecipeShape
                     new JsonObject { ["type"] = "array", ["items"] = new JsonObject { ["type"] = new JsonArray("string", "number", "boolean") } })
             },
             Resource { Companion: true } resource => Emit(resource.Fields),
+            Template template => new JsonObject
+            {
+                ["anyOf"] = new JsonArray(new JsonObject { ["type"] = "string", ["description"] = "publisher/repository[?file=…&rev=…] or an HTTP(S) URL" }, Emit(template.Fields))
+            },
             Resource resource => new JsonObject
             {
                 ["anyOf"] = new JsonArray(new JsonObject { ["type"] = "string", ["pattern"] = "^[^/:\\s]+/[^/:\\s]+:[^:]+$", ["description"] = "publisher/repository:quantization" }, Emit(resource.Fields))

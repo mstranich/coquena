@@ -211,6 +211,7 @@ internal static partial class RecipeValidation
     {
         ["models", var name, ..] => ("model://" + name, keys[..2]),
         ["companions", var name, ..] => ("companion://" + name, keys[..2]),
+        ["templates", var name, ..] => ("template://" + name, keys[..2]),
         ["parameters", var name, ..] => ("arg:" + name, keys[..2]),
         _ => null
     };

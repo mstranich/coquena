@@ -80,6 +80,7 @@ aceptación del riesgo de interrupción se definen en
 | [Definiciones declarativas](definiciones-declarativas.md) | Proyecto, YAML, variables, locks y estado local |
 | [Servidores](servidores.md) | Ciclo, backend, puertos, salud, aplicación y recuperación |
 | [Modelos y companions](modelos-y-companions.md) | Selección, identidad, shards, propiedad e integridad |
+| [Plantillas de chat](plantillas-de-chat.md) | Registro, origen, referencia, actualización y extracción de plantillas Jinja |
 | [Descargas](descargas.md) | Transferencias, pausa, reanudación y preparación |
 | [Parámetros](catalogo-de-parametros.md) | Schema optativo por proyecto y emisión |
 | [Actualización y limpieza](actualizacion-y-limpieza.md) | Plan, publicación conjunta y protecciones |

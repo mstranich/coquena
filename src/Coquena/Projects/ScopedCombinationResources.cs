@@ -35,6 +35,22 @@ public sealed class ScopedCombinationResources(ScopeContext context, HardwareCon
             if (prepared.Ownership == "managed") resolution["artifacts"] = ReferenceFiles(installed);
             return new(request.Key, request.Kind, prepared.ResourceId, prepared.InstallationId, prepared.Executable, resolution);
         }
+        if (request.Kind == "template")
+        {
+            var templates = new Coquena.Templates.ScopedTemplates(context);
+            Coquena.Templates.PreparedTemplate template;
+            if (request.Reference?.Local == true)
+                template = templates.RegisterLocal(Path.GetFullPath(request.Intent.Text!, context.Base), request.Intent.Text!);
+            else
+            {
+                var origin = request.Reference?.Canonical == true ? Coquena.Templates.TemplateSource.ParseShort(request.Key)
+                    : Coquena.Templates.TemplateSource.FromRecipe(request.Intent);
+                template = origin.Origin == Coquena.Templates.TemplateOrigin.Local
+                    ? templates.RegisterLocal(Path.GetFullPath(origin.LocalPath!, context.Base), request.Key)
+                    : await templates.PrepareRemoteAsync(origin, source, exact, cancellation: cancellation);
+            }
+            return new(request.Key, request.Kind, template.ResourceId, template.InstallationId, template.EntryPath, template.Resolution);
+        }
         var intentValue = request.Intent;
         ModelIntent modelIntent;
         if (request.Reference?.Canonical == true)

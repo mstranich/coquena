@@ -311,21 +311,21 @@ public sealed class CombinationPreparation(ScopeContext context)
         return store.Read();
     }
 
-    internal static List<PreparationRequest> Requests(EffectiveRecipe recipe, IReadOnlyList<ValidatedArgumentBlock> blocks)
+    internal static List<PreparationRequest> Requests(EffectiveRecipe recipe, IReadOnlyList<ValidatedArgumentBlock> blocks, bool includeDisabled = false)
     {
         var result = new Dictionary<string, PreparationRequest>(StringComparer.OrdinalIgnoreCase);
         if (recipe.Root.Get("service")?.Get("backend") is { } backend)
             result["backend:backend"] = new("backend", "backend", backend.WithFields(backend.Fields.Where(p => p.Key != "name").ToDictionary(StringComparer.Ordinal)),
                 SensitiveSelection: backend.Get("name")?.Sensitive == true, ProjectName: recipe.Name, Alias: backend.Get("name")?.Text ?? recipe.Name);
-        foreach (var block in blocks.Where(b => b.Scope != "preset" || recipe.PresetEnabled(b.Key)))
+        foreach (var block in blocks.Where(b => includeDisabled || b.Scope != "preset" || recipe.PresetEnabled(b.Key)))
             foreach (var argument in block.Arguments.Values)
             {
                 if (argument.Literal) continue;
                 foreach (var value in argument.Value.Kind == RecipeKind.Sequence ? argument.Value.Items : [argument.Value])
                 {
-                    var reference = ArgumentValidation.Reference(recipe, value, false, block.Scope == "preset");
+                    var reference = ArgumentValidation.Reference(recipe, value, false, block.Scope == "preset", argument.Name);
                     if (reference is null) continue;
-                    var intent = reference.Canonical ? value : recipe.Root.Get(reference.Kind == "model" ? "models" : "companions")?.Fields
+                    var intent = reference.Canonical ? value : recipe.Root.Get(ArgumentValidation.Group(reference.Kind))?.Fields
                         .SingleOrDefault(p => p.Key.Equals(reference.Name, StringComparison.OrdinalIgnoreCase)).Value
                         ?? throw value.Error("unknown-resource", "preparation", Messages.ProjectReferenceWithoutDeclaration.ToString());
                     result[reference.Kind + ":" + reference.Name] = new(reference.Name, reference.Kind, intent, reference, value.Sensitive, recipe.Name);
@@ -339,6 +339,7 @@ public sealed class CombinationPreparation(ScopeContext context)
         foreach (var request in requests)
         {
             var paths = request.Kind == "backend" ? request.Intent.Get("executable") is { } executable ? new[] { executable } : []
+                : request.Kind == "template" ? TemplateLocalPaths(request)
                 : request.Intent.Get("repository") is null ? request.Intent.Get("files")?.Items ?? [] : [];
             foreach (var path in paths)
             {
@@ -347,6 +348,14 @@ public sealed class CombinationPreparation(ScopeContext context)
                 yield return recipe.Selection.ResolvePath(path.Text!);
             }
         }
+    }
+    // The local file of a chat template, declared or written directly in args.
+    private static IReadOnlyList<RecipeValue> TemplateLocalPaths(PreparationRequest request)
+    {
+        if (request.Reference?.Canonical == true)
+            return request.Reference.Local ? [request.Intent] : [];
+        return request.Intent.Kind == RecipeKind.Map && request.Intent.Get("repository") is null && request.Intent.Get("url") is null &&
+            request.Intent.Get("file") is { } file ? [file] : [];
     }
     private static bool Outside(string root, string path)
     {
@@ -380,7 +389,7 @@ public sealed class CombinationPreparation(ScopeContext context)
         context.Ensure();
         var path = context.PathFor(".gitignore");
         var existing = File.Exists(path) ? SharedFile.ReadAllText(path) : "";
-        var missing = new[] { "/local/", "/combinations/*/local/", "/models/", "/backends/", "/downloads/", "/tmp/", "/logs/",
+        var missing = new[] { "/local/", "/combinations/*/local/", "/models/", "/templates/", "/backends/", "/downloads/", "/tmp/", "/logs/",
                 "/services/*/local/", "/services/*/logs/" }
             .Concat(identity.Private ? ["/combinations/" + identity.Id + "/resolved.json"] : Array.Empty<string>())
             .Where(rule => !existing.Split('\n').Any(line => line.TrimEnd('\r') == rule)).ToArray();
@@ -401,7 +410,7 @@ public sealed class CombinationPreparation(ScopeContext context)
             }
             return Find(recipe.SourceRoot)?.Redacted();
         }
-        return recipe.SourceRoot.Get(request.Kind == "model" ? "models" : "companions")?.Fields
+        return recipe.SourceRoot.Get(ArgumentValidation.Group(request.Kind))?.Fields
             .SingleOrDefault(p => p.Key.Equals(request.Key, StringComparison.OrdinalIgnoreCase)).Value?.Redacted();
     }
     private static string Hmac(byte[] key, string text) => Convert.ToHexStringLower(HMACSHA256.HashData(key, Encoding.UTF8.GetBytes(text)));

@@ -414,6 +414,36 @@ features:
       - docs/design/formato-proyecto.md
       - docs/design/persistencia-proyectos.md
 
+  - id: chat-templates
+    intent: Declarar, registrar, descargar, actualizar y retirar plantillas de chat, resolverlas en chat-template-file y extraer la embebida de un GGUF.
+    keywords: [template, chat-template-file, jinja, templates, template://, extract, rev, file, url]
+    entrypoints:
+      - src/Coquena/TemplateCli.cs
+      - src/Coquena/Templates/ScopedTemplates.cs
+    implementation:
+      - src/Coquena/Templates/TemplateSource.cs
+      - src/Coquena/Recipes/RecipeShape.cs
+      - src/Coquena/Recipes/RecipeStructure.cs
+      - src/Coquena/Recipes/ArgumentValidation.cs
+      - src/Coquena/Projects/ScopedCombinationResources.cs
+      - src/Coquena/Projects/ResourceUpdateProbe.cs
+      - src/Coquena/Projects/RecipeUpgrade.cs
+      - src/Coquena/Recipes/ArgumentEmission.cs
+      - src/Coquena/Servers/PresetPublication.cs
+      - src/Coquena/Servers/ScopedServiceProcess.cs
+      - src/Coquena/Models/GgufInspection.cs
+      - src/Coquena/Models/RemoteGgufInspector.cs
+      - src/Coquena/Projects/ResourceVerification.cs
+      - src/Coquena/RecipeEditCli.cs
+    tests:
+      - tests/Coquena.Tests/TemplateTests.cs
+      - tests/Coquena.Tests/RecipeUpgradeTests.cs
+      - tests/Coquena.Tests/PresetPublicationTests.cs
+    references:
+      - docs/design/plantillas-de-chat.md
+      - docs/design/persistencia-proyectos.md
+      - docs/design/formato-proyecto.md
+
   - id: scoped-model-inventory
     intent: Adquirir unidades GGUF por ámbito, compartir aliases por identidad y retirar archivos propios de forma recuperable.
     keywords: [model, companion, alias, inventory, scope, protection, removal]

@@ -219,7 +219,7 @@ registra un servicio global ni inicia el ejecutable por estar presente.
 `import <receta.yaml>` copia la intención seleccionada al estado global, sin editar
 ni seguir el original. Omisión de `--select` incluye las categorías declaradas;
 el filtro admite `service,presets,model,params`. Service incluye su backend;
-model incluye modelos y companions; params incluye `parameters`, no preferencias.
+model incluye modelos, companions y plantillas de chat; params incluye `parameters`, no preferencias.
 Seleccionar una categoría ausente es error. No se incorporan dependencias excluidas:
 deben resolver en destino o se diagnostica antes de cambiar intención.
 
@@ -233,12 +233,14 @@ seleccionado, sin autorizar por sí mismos renombrar entidades registradas.
 
 La importación promociona las entidades locales al ámbito global: el modelo
 `mi-proyecto/mi-modelo` pasa a `mi-modelo` y el preset
-`mi-proyecto/mi-preset` pasa a `mi-preset`. Lo mismo ocurre con companions locales.
+`mi-proyecto/mi-preset` pasa a `mi-preset`. Lo mismo ocurre con companions y plantillas locales.
 No conservan el prefijo del proyecto en sus identidades globales. Las publicaciones
 remotas conservan sus identidades; los parámetros conservan sus claves. La promoción
 no modifica ni retira entidades del proyecto original ni renombra archivos físicos.
-Las referencias `model://principal` y `companion://auxiliar` se vinculan a sus identidades globales
-tras validar todas las categorías seleccionadas. Nombre de receta no evita sus colisiones.
+Las referencias `model://principal`, `companion://auxiliar` y `template://plantilla`
+se vinculan a sus identidades globales tras validar todas las categorías seleccionadas.
+El nombre de receta no evita sus colisiones. La gestión de la plantilla importada
+sigue las [reglas del ámbito global](plantillas-de-chat.md#ámbitos-e-importación).
 Igual nombre e igual intención normalizada es una importación idempotente; igual
 nombre con contenido diferente se rechaza por defecto, mostrando el impacto.
 

@@ -424,7 +424,7 @@ public sealed class ResourceCleanup(ScopeContext context, Home home)
     {
         var location = installation["location"]!.GetValue<string>();
         var id = installation["installation-id"]!.GetValue<string>();
-        if (location != "models/installations/" + id && location != "backends/installations/" + id)
+        if (location != "models/installations/" + id && location != "backends/installations/" + id && location != "templates/installations/" + id)
             throw new StorageException("file-ownership-uncertain", Messages.CleanupInstallationLocationUnknown);
         return context.PathFor(location + "/" + file["path"]!.GetValue<string>());
     }

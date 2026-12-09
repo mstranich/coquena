@@ -62,6 +62,12 @@ coquena verify --checksum
 The default check is quick. `--checksum` also compares each file's SHA-256, which can
 take a while with large models.
 
+For a prepared recipe, the quick check includes template availability and UTF-8 readability.
+`--checksum` compares a downloaded template with its recorded SHA-256. An
+external template without a reference hash is reported as unverified in the
+checksum audit. Use a recipe reference such as `--select template://custom-chat`
+to select a template for `update`, `upgrade`, or `verify`.
+
 ## Disk space
 
 Models and backends use most of the space, and each scope stores its own. To move
@@ -106,7 +112,7 @@ Both commands accept the same filters:
 | `--global` | The global scope, in addition to any project you name |
 | `-f <file>` | The project of that recipe's folder; repeatable |
 | `--project <id>` | A known project by ID or unique prefix; repeatable |
-| `--model`, `--companion`, `--backend` | Only those resource types |
+| `--model`, `--companion`, `--template`, `--backend` | Only those resource types |
 | `--select <reference>` | Specific resources, such as `model://key`; repeatable |
 | `--downloads` | The temporary files of stopped downloads |
 

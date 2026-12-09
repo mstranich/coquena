@@ -100,6 +100,6 @@ public static class ImportCli
     // Categories imported: all without --select; a selector such as preset:x counts as its category.
     internal static string[] Categories(string? select) => select is null ? ["service", "presets", "model", "params"] :
         select.Split(",", StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
-            .Select(s => s.Split(":")[0] switch { "preset" => "presets", "companion" => "model", "param" => "params", var c => c })
+            .Select(s => s.Split(":")[0] switch { "preset" => "presets", "companion" or "template" => "model", "param" => "params", var c => c })
             .Distinct().ToArray();
 }

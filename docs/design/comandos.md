@@ -207,6 +207,21 @@ del inventario del ámbito elegido. `model baseline <nombre>` y
 `model companion baseline <nombre>` establecen explícitamente una referencia local
 para externos; no certifican procedencia ni resuelven una discrepancia conocida.
 
+### template
+
+Gestiona plantillas de chat del inventario del ámbito seleccionado. El `verify`
+general audita estos recursos de acuerdo con el
+[contrato de plantillas](plantillas-de-chat.md#verificación).
+`template add <ruta> --name <nombre> [--yes]` registra o reemplaza un archivo local externo.
+`template download` recibe un [origen remoto](plantillas-de-chat.md#origen).
+`template remove` comprueba el [uso de la plantilla](plantillas-de-chat.md#retiro)
+antes de retirarla.
+`template show <nombre>` muestra el origen, la revisión fijada, la ruta local del
+archivo y su disponibilidad; no muestra el contenido de la plantilla.
+`template extract <modelo|ruta GGUF> <archivo.jinja>` copia la plantilla embebida;
+un modelo disponible del ámbito se lee sin red y, si no, se lee sólo la cabecera remota
+con el criterio de selección de una descarga. El archivo generado queda fuera de la gestión.
+
 ### download
 
 Opera por GUID estable y expone progreso por archivo/unidad.
@@ -297,7 +312,7 @@ Coquena como si formaran otra capa de intención del servidor.
 ### preset
 
 Mantiene presets nombrados de la intención efectiva.
-Set asigna literales; bind escribe referencias `model://` o `companion://` dentro de `args`, resueltas por identidad al componer. Un nombre escrito como
+Set asigna literales; bind escribe referencias `model://`, `companion://` o `template://` dentro de `args`, resueltas por identidad al componer. Un nombre escrito como
 literal no se transforma automáticamente en vínculo. Clone copia valores y vínculos
 sin copiar archivos ni mantener herencia viva.
 Un selector canónico remoto completo sin prefijo en args de un preset es una
@@ -429,8 +444,8 @@ update [--select <recurso>]... [--json]
 upgrade [--select <recurso>]... [--json]
 verify [--select <recurso>]...
 verify --global [--select <recurso>]... [--include-unused]
-usage [--global] [-f <archivo>] [--project <scope-id>] [--model] [--companion] [--backend] [--select <referencia>] [--downloads]
-prune [--global] [-f <archivo>] [--project <scope-id>] [--model] [--companion] [--backend] [--select <referencia>] [--downloads] [--dry-run|--yes]
+usage [--global] [-f <archivo>] [--project <scope-id>] [--model] [--companion] [--template] [--backend] [--select <referencia>] [--downloads]
+prune [--global] [-f <archivo>] [--project <scope-id>] [--model] [--companion] [--template] [--backend] [--select <referencia>] [--downloads] [--dry-run|--yes]
 project list [--json]
 project forget <id>... [--dry-run|--yes]
 project forget --inaccessible [--dry-run|--yes]
@@ -438,6 +453,7 @@ combination list|forget <combination-id>
 download list|show|pause|resume|cancel [<operation-id>]
 backend show|set|download|list|remove|protect|unprotect
 model [companion] list|show|add|set|download|remove|protect|unprotect
+template list|show|add|download|remove|extract
 preset list|show|set|bind|unset|clone|remove
 param list|show|define|set|unset|remove|reset
 ```
@@ -455,7 +471,7 @@ Import nunca inicia, aun con force.
 
 Las categorías de import son `service,presets,model,params`, sin repetidos ni vacíos.
 Los selectores de reemplazo son `service:<nombre>`, `model:<clave>`,
-`companion:<clave>`, `preset:<clave>` y `param:<clave>`. Deben existir
+`companion:<clave>`, `template:<clave>`, `preset:<clave>` y `param:<clave>`. Deben existir
 en la selección importada. El selector de servicio usa el name raíz; el de preset
 usa la clave global promovida, sin el prefijo del proyecto. Modelos y companions
 locales también pierden ese prefijo al importar; las identidades remotas se conservan.
@@ -464,7 +480,7 @@ Los parámetros mantienen sus claves.
 
 Selectores de recursos para update/upgrade y verify: referencias
 `backend://<variante>`, `backend://<alias>`, `backend://<proyecto>/<alias>`,
-`model://<clave>` y `companion://<clave>`, repetibles como unión.
+`model://<clave>`, `companion://<clave>` y `template://<clave>`, repetibles como unión.
 El ámbito lo define el contexto de proyecto o `--global`; calificar un alias no
 cambia el ámbito de búsqueda. Alias, calificación y ambigüedad se definen en
 [servicios y recetas](servicios-recetas.md#nombres-y-destino).

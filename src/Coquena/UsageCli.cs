@@ -80,7 +80,7 @@ public static class UsageCli
     private static void Section(string title, ScopeUsage usage, string prune, TextWriter output)
     {
         output.WriteLine(Messages.UsageHeading(title, usage.Total, usage.Scope.Base));
-        foreach (var (kind, label) in new[] { ("model", Messages.MaintenanceModels), ("companion", Messages.MaintenanceCompanions), ("backend", Messages.MaintenanceBackends) })
+        foreach (var (kind, label) in new[] { ("model", Messages.MaintenanceModels), ("companion", Messages.MaintenanceCompanions), ("template", Messages.MaintenanceTemplates), ("backend", Messages.MaintenanceBackends) })
         {
             var items = usage.Resources.Where(r => r.Kind == kind).ToArray();
             if (items.Length == 0) continue;

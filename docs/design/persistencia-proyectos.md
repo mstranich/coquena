@@ -305,6 +305,13 @@ combinaciones preparadas y conserva el conjunto anterior hasta confirmar el
 resultado de su reconciliación. Las contribuciones de otros proyectos conservan
 sus identidades y snapshots independientes.
 
+Al reiniciar, Coquena prepara la configuración del servicio a partir de su
+definición y reconstruye el INI gestionado con las contribuciones publicadas.
+Cada preset conserva su configuración y las rutas resueltas de sus recursos.
+Una edición manual del INI generado o una entrada agregada sólo al router no
+crea una contribución registrada. Si un backend carga entradas desde otra
+fuente configurada, esa fuente determina su disponibilidad después del reinicio.
+
 Un consumidor puede conservar publicaciones en más de un destino. Su registro
 mantiene por destino la identidad de ámbito y servicio, nombres, combinación y
 snapshots aplicados. Publicar en otro destino no borra la evidencia del anterior;

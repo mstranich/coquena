@@ -372,8 +372,11 @@ public static class PublicationCli
             var blocks = (recipe!.Root.Get("presets")?.Fields ?? new Dictionary<string, RecipeValue>())
                 .Where(p => (key is null || p.Key == key) && recipe.PresetEnabled(p.Key))
                 .Select(p => ArgumentValidation.Block(recipe, schema, p.Value, "preset", p.Key, recipe.PresetArgsMode(p.Key), backend)).ToArray();
+            var inherited = LlamaB11482ArgumentAdapter.ServiceOptions((active?["execution"]?["arguments"]?.AsArray() ?? [])
+                .Select(a => a!.GetValue<string>()).ToArray());
             foreach (var block in blocks)
             {
+                LlamaB11482ArgumentAdapter.ValidateConflicts(block, inherited);
                 foreach (var diagnostic in block.Diagnostics) error.WriteLine(Messages.OutputWarning.Format(diagnostic.Code, diagnostic.Detail));
                 _ = ArgumentEmission.Ini(recipe, block, name + "/" + block.Key, adapter, _ => "prepared-resource");
             }

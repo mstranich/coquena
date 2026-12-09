@@ -2,6 +2,7 @@ using System.Text.Json.Nodes;
 using Coquena.Configuration;
 using Coquena.Contracts;
 using Coquena.Projects;
+using Coquena.Recipes;
 using Coquena.Storage;
 
 namespace Coquena.Servers;
@@ -137,6 +138,7 @@ public sealed partial class ScopedServiceProcess(ScopeStore store, TextWriter? o
         using var lease = Lease(serviceId);
         ValidateBindings(plan);
         ResourceVerification.CheckPublishedResources(store, serviceId);
+        ValidatePublishedArguments(serviceId, plan);
         return await StartLockedAsync(serviceId, plan, cancellation, forceRequested);
     }
 
@@ -150,6 +152,7 @@ public sealed partial class ScopedServiceProcess(ScopeStore store, TextWriter? o
         ValidatePlan(plan);
         ValidateBindings(plan);
         ResourceVerification.CheckPublishedResources(store, serviceId);
+        ValidatePublishedArguments(serviceId, plan);
         plan.ValidateIntent?.Invoke();
         cancellation.ThrowIfCancellationRequested();
         StopLocked(serviceId, forceRequested);
@@ -172,6 +175,14 @@ public sealed partial class ScopedServiceProcess(ScopeStore store, TextWriter? o
     }
 
     private void ValidateBindings(ScopedStartPlan plan) => RecipeRegistry.ValidateRuntimeBindings(store.Read(), plan.Resources);
+
+    private void ValidatePublishedArguments(string serviceId, ScopedStartPlan plan)
+    {
+        var inherited = LlamaB11482ArgumentAdapter.ServiceOptions(plan.Arguments);
+        var contributions = PresetPublication.Service(store.Read(), serviceId)["consumers"] as JsonArray ?? [];
+        foreach (var preset in contributions.SelectMany(c => c!["presets"]!.AsArray()))
+            LlamaB11482ArgumentAdapter.ValidatePresetConflicts(inherited, preset!["ini"]!.GetValue<string>(), preset["name"]!.GetValue<string>());
+    }
 
     private async Task<string> StartLockedAsync(string serviceId, ScopedStartPlan plan, CancellationToken cancellation, Func<bool>? forceRequested)
     {

@@ -299,6 +299,16 @@ internal static class PresetPublicationTests
                 "combination", recipe.RegisteredName, stopped, interactive, confirm ?? (_ => true), stopped ? null : router);
         var confirmed = await Publish(manager, a.Recipe, [Preset("coding/chat")]);
         Check(confirmed.Confirmed && router.Reloads == 1, "publish observes exact arguments after one reload");
+        try
+        {
+            var conflict = Preset("coding/chat") with { Ini = "[coding/chat]\nchat-template=chatml\nchat-template-file=mine.jinja\n" };
+            await Publish(manager, a.Recipe, [conflict]);
+            throw new Exception("effective template conflict published");
+        }
+        catch (StorageException e)
+        {
+            Check(e.Code == "argument-conflicts" && router.Reloads == 1, "rejects a conflicting preset before changing the router");
+        }
         var newsPreset = Preset("news/summary") with { Ini = "[news/summary]\nmodel=fixture.gguf\nspec-draft-model=draft.gguf\n" };
         await Publish(second, b.Recipe, [newsPreset]);
         Check(router.Catalog.Count == 2 && File.ReadAllText(manager.IniPath).Contains("coding/chat"), "second consumer combines with first");

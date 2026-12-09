@@ -69,6 +69,8 @@ public static class Cli
             return ScopeDownloadCli.Run(args[1..], output, error);
         if (args.Length > 0 && args[0] == "model")
             return ScopedModelCli.Run(args[1..], output, error);
+        if (args.Length > 0 && args[0] == "template")
+            return TemplateCli.Run(args[1..], output, error);
         if (args.Length == 0 ||
             (args.Length == 1 && args[0] is "--help" or "-h" or "help"))
         {

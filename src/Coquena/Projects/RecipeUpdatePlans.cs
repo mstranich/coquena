@@ -52,7 +52,8 @@ public sealed class RecipeUpdatePlans(ScopeContext context)
             cancellation.ThrowIfCancellationRequested();
             JsonObject observation;
             if (resource is null || installation is null) observation = new() { ["key"] = request.Key, ["kind"] = request.Kind, ["status"] = "not-prepared" };
-            else observation = await probe.CheckAsync(request, resource, installation, cancellation);
+            else observation = await probe.CheckAsync(request, resource, installation, cancellation,
+                request.Kind == "template" ? new Coquena.Templates.ScopedTemplates(context).PathOf(resource, installation) : null);
             observation["combination-id"] = CombinationIdentity.FromSelection(recipe.Selection).Id;
             observation["recipe"] = recipe.Name;
             if (request.Alias is not null) observation["alias"] = request.Alias;

@@ -148,7 +148,7 @@ public static class ProjectDocuments
             foreach (var resource in data["resources"]!.AsArray())
             {
                 Uuid(resource?["resource-id"]);
-                if (string.IsNullOrEmpty(resource?["logical-key"]?.GetValue<string>()) || resource?["kind"]?.GetValue<string>() is not ("model" or "companion" or "backend") ||
+                if (string.IsNullOrEmpty(resource?["logical-key"]?.GetValue<string>()) || resource?["kind"]?.GetValue<string>() is not ("model" or "companion" or "backend" or "template") ||
                     resource["ownership"]?.GetValue<string>() is not ("external" or "managed") || resource["installations"] is not JsonArray) Invalid();
             }
         }
@@ -169,7 +169,7 @@ public static class ProjectDocuments
             var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var resource in data["resources"]!.AsArray())
                 if (resource?["key"]?.GetValue<string>() is not string key || string.IsNullOrWhiteSpace(key) ||
-                    resource?["kind"]?.GetValue<string>() is not ("backend" or "model" or "companion") ||
+                    resource?["kind"]?.GetValue<string>() is not ("backend" or "model" or "companion" or "template") ||
                     !keys.Add(resource["kind"]!.GetValue<string>() + ":" + key)) Invalid();
         }
         else if (kind == "combination-index")
@@ -228,7 +228,7 @@ public static class ProjectDocuments
                     catch (Exception e) when (e is ArgumentException or Coquena.Models.ModelSourceException) { Invalid(); }
                 foreach (var resource in plan["resources"]!.AsArray())
                 {
-                    if (resource?["kind"]?.GetValue<string>() is not ("backend" or "model" or "companion") ||
+                    if (resource?["kind"]?.GetValue<string>() is not ("backend" or "model" or "companion" or "template") ||
                         string.IsNullOrWhiteSpace(resource["key"]?.GetValue<string>()) ||
                         resource["status"]?.GetValue<string>() is not ("not-applicable" or "not-prepared" or "inconclusive" or "unchanged" or "update-available" or "intervention-required" or "orphaned" or "query-failed")) Invalid();
                     if (resource!["installation-id"] is not null) { Uuid(resource["installation-id"]); Uuid(resource["resource-id"]); }

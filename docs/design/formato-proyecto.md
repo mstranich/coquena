@@ -10,7 +10,7 @@ afecta nombres de argumentos, no la estructura del documento.
 ## Receta
 
 Claves raíz admitidas: `name`, `publish-to`, `strict-args`, `service`, `parameters`,
-`models`, `companions` y `presets`. No hay bloques raíz `backend`, `server` o
+`models`, `companions`, `templates` y `presets`. No hay bloques raíz `backend`, `server` o
 `project`. `service` admite exclusivamente `backend`, `server` y `recovery`;
 `service.server` admite `strict-args`, `args`, `logs`, `hooks` y `health`.
 El bloque service es un objeto único opcional, nunca una colección: una receta
@@ -58,6 +58,8 @@ Sin repository, files es una lista no vacía de rutas locales y no admite revisi
 ni quantization. No mezclar rutas locales y remotas en una unidad.
 Con repository se requiere quantization o files para seleccionar la unidad.
 Companion requiere type según los roles del [catálogo de recursos](modelos-y-companions.md).
+`templates` declara plantillas de chat con `repository`, `url`, `rev` y `file`, según
+[plantillas de chat](plantillas-de-chat.md#declaración-en-la-receta).
 
 | Bloque | Campos y tipos |
 | --- | --- |
@@ -252,16 +254,17 @@ No selecciona automáticamente companions. La referencia del preset permanece
 Para declarar revisión o archivos explícitos se utiliza el bloque largo.
 La resolución concreta conserva commit, archivos y shards con las mismas reglas.
 
-`args` contiene tanto literales como referencias `model://nombre` y
-`companion://nombre`. Se resuelven a la ruta de entrada de la unidad antes de emitir
-CLI/INI; no se expanden todos sus shards como argumentos separados. Un nombre sin
-prefijo sigue siendo literal, salvo un selector canónico remoto completo
+`args` contiene tanto literales como referencias `model://nombre`,
+`companion://nombre` y `template://nombre` (véase [plantillas de chat](plantillas-de-chat.md#referencia-en-presets)). Se resuelven a la ruta de entrada de la unidad antes de emitir
+CLI/INI; no se expanden todos sus shards como argumentos separados. En los argumentos
+de modelos y companions, un nombre sin prefijo sigue siendo literal, salvo un selector canónico remoto completo
 `usuario/repositorio:cuantización` o `usuario/repositorio#tipo:cuantización`.
 Estos selectores pueden usarse directamente como valores de `args` de un preset,
 sin declarar un alias en `models` o `companions`; identifican el mismo recurso
 que una referencia a un alias de esa selección. No se infiere una referencia de
-un repositorio sin cuantización. Los prefijos de aliases son `model://` y
-`companion://`, en singular. Para escribir como texto un selector canónico o una
+un repositorio sin cuantización. `chat-template-file` tiene sus propias reglas para
+[rutas locales y orígenes directos](plantillas-de-chat.md#referencia-en-presets).
+Para escribir como texto un selector canónico o una
 cadena con prefijo reservado se utiliza el envoltorio `literal`:
 
 ```yaml
@@ -430,6 +433,7 @@ No se imprime el valor expandido de una variable en mensajes o diffs compartible
     combinations.json
     active.json
   models/
+  templates/
   backends/
   downloads/
   tmp/
@@ -472,7 +476,7 @@ independiente que pasó salud en esta máquina: nunca se reconstruye desde el
 y su combinación. Índices y resoluciones se publican con coordinación recuperable,
 sin referencias a documentos parcialmente escritos.
 
-Git ignora `local/`, `combinations/*/local/`, `models/`, `backends/`, `downloads/`,
+Git ignora `local/`, `combinations/*/local/`, `models/`, `templates/`, `backends/`, `downloads/`,
 `tmp/` y `logs/`. Los companions preparados viven con los pesos en `models/`.
 Los `resolved.json` son compartibles, no obligatoriamente versionados: también se
 excluyen los correspondientes a combinaciones privadas. `.env` y secretos quedan

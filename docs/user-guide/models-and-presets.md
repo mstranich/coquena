@@ -252,6 +252,47 @@ type to the repository:
 coquena model companion download 'ggml-org/gemma-3-4b-it-GGUF#mmproj:F16'
 ```
 
+## Use a custom chat template
+
+A preset can use a Jinja template from a local file, a Hugging Face repository,
+or an HTTP(S) URL. Add a named template to your recipe and reference it in the
+preset's existing `args`:
+
+```yaml
+templates:
+  custom-chat:
+    file: ./templates/custom.jinja
+presets:
+  chat:
+    args:
+      chat-template-file: template://custom-chat
+```
+
+For Hugging Face, use `repository` with optional `file` and `rev`. The default
+file is `chat_template.jinja`. With no revision, Coquena tries `main` and then
+`master` on first resolution, and follows the branch it found. An explicit
+commit stays fixed. A branch or tag can move, and `update` checks for changes.
+For an HTTP(S) source, use `url` in place of the local `file` declaration.
+
+To start from the template embedded in a model, extract it and edit the resulting
+file. You can pass a model selector in place of the path. Coquena reads an
+available local model first and reads only the GGUF header for a remote model.
+
+```powershell
+coquena template extract ./weights/model.gguf ./custom.jinja
+```
+
+After changing the template reference, use `coquena preset apply chat` to publish
+that preset, or `coquena up` to publish the recipe's presets. `coquena load chat`
+loads the published configuration. With llama.cpp, each model's effective
+configuration can contain either `chat-template` or `chat-template-file`.
+
+Use `template list` and `template show` to inspect a scope. `template add
+<path> --name <name>` registers an external file. Replacing a name requires
+confirmation, which `--yes` can provide. Project preparation follows the recipe.
+The global scope uses its registry and receives recipe definitions through import.
+See the [command reference](cli-reference.md#chat-templates) for the other actions.
+
 ## Manage models from the CLI
 
 ```powershell

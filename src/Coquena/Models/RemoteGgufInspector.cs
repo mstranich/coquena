@@ -65,6 +65,29 @@ public sealed class RemoteGgufInspector : IRemoteGgufInspector, IDisposable
         catch (Exception e) when (e is IOException or HttpRequestException)
         { throw new ModelSourceException("inspection-network", Messages.ModelRemoteReadInterrupted.ToString()); }
     }
+    // The embedded chat template of a remote GGUF, read with the same byte, request and
+    // time budgets as a header inspection: never the weights.
+    public async Task<string?> ChatTemplateAsync(RepositoryRevision revision, RepositoryFile file, CancellationToken cancellation)
+    {
+        HuggingFaceStore.ValidateRepository(revision.Repository);
+        HuggingFaceStore.ValidatePath(file.Path);
+        if (!HuggingFaceStore.Hex(revision.Commit, 40) || file.Size < 24)
+            throw new ModelSourceException("invalid-metadata", Messages.ModelInsufficientCommitOrSizeForHeader.ToString());
+        files++;
+        var remaining = TimeSpan.FromSeconds(limits.SessionSeconds) - clock.Elapsed;
+        if (remaining <= TimeSpan.Zero) throw new ModelSourceException("inspection-limit", Messages.ModelExplorationTimedOutPartialExploration.ToString());
+        using var session = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        session.CancelAfter(remaining);
+        BeginUnit();
+        using var stream = new RangeStream(this, revision, file);
+        try { return await GgufInspection.ReadChatTemplateAsync(stream, (int)Math.Min(limits.HeaderBytes, int.MaxValue), session.Token); }
+        catch (GgufException e) { throw new ModelSourceException("gguf-" + e.Code, e.Message); }
+        catch (DownloadException e) { throw new ModelSourceException(e.Code, e.Message); }
+        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
+        { throw new ModelSourceException("inspection-timeout", Messages.ModelSourceTookTooLongToRespondRetry.ToString()); }
+        catch (Exception e) when (e is IOException or HttpRequestException)
+        { throw new ModelSourceException("inspection-network", Messages.ModelRemoteReadInterrupted.ToString()); }
+    }
     public void Dispose() => client.Dispose();
 
     private sealed class RangeStream(RemoteGgufInspector owner, RepositoryRevision revision, RepositoryFile file) : Stream

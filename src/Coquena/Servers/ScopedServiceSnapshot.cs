@@ -53,13 +53,15 @@ public static class ScopedServiceSnapshot
             if (resolution is null || resolution["origin"]?.GetValue<string>() != "external" && resolution["selection"] is null)
                 throw new StorageException("snapshot-resource-missing", Messages.ServerExactResolutionMissingLatestNotQueried.ToString());
             var intent = kind == "backend" ? snapshot["service"]?["backend"] :
-                snapshot[kind == "model" ? "models" : "companions"]?.AsObject()
+                snapshot[ArgumentValidation.Group(kind)]?.AsObject()
                     .FirstOrDefault(pair => pair.Key.Equals(key, StringComparison.OrdinalIgnoreCase)).Value;
             ArgumentReference? reference = null;
             if (kind != "backend" && intent is null)
             {
-                intent = new JsonObject { ["type"] = "String", ["value"] = (kind == "model" ? "model://" : "companion://") + key };
-                reference = new(kind, key, true);
+                intent = new JsonObject { ["type"] = "String", ["value"] = kind == "template" ? key : kind + "://" + key };
+                // A chat template written directly in args may be a local path.
+                reference = new(kind, key, true, kind == "template" && (Coquena.Templates.TemplateSource.IsExplicitLocal(key) ||
+                    File.Exists(Path.GetFullPath(key, context.Base))));
             }
             var prepared = await resources.PrepareAsync(new(key, kind, Value(intent), reference), resolution.DeepClone().AsObject(), cancellation);
             if (prepared.Key != key || prepared.Kind != kind ||

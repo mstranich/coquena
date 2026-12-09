@@ -37,7 +37,7 @@ public sealed class RecipeImportSelection
         {
             ["service"] = recipe.Root.Get("service") is not null,
             ["presets"] = recipe.Root.Get("presets") is not null,
-            ["model"] = recipe.Root.Get("models") is not null || recipe.Root.Get("companions") is not null,
+            ["model"] = recipe.Root.Get("models") is not null || recipe.Root.Get("companions") is not null || recipe.Root.Get("templates") is not null,
             ["params"] = recipe.Root.Get("parameters") is not null
         };
         var categories = select is null ? available.Where(p => p.Value).Select(p => p.Key).ToArray() : select.Split(',');
@@ -57,7 +57,7 @@ public sealed class RecipeImportSelection
         var entities = new List<ImportEntity>();
         if (seen.Contains("service")) Add("service:" + recipe.Name);
         if (seen.Contains("presets")) Group("presets", "preset");
-        if (seen.Contains("model")) { Group("models", "model"); Group("companions", "companion"); }
+        if (seen.Contains("model")) { Group("models", "model"); Group("companions", "companion"); Group("templates", "template"); }
         // Enumerate effective schema keys without placing expanded
         // values in the selection. Materialization must preserve source expressions.
         if (seen.Contains("params"))

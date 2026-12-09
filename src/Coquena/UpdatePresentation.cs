@@ -3,7 +3,7 @@ using System.Text.Json.Nodes;
 namespace Coquena;
 
 // One resource line of a readable report: its code and versions, independent of wording.
-public sealed record ReportLine(string Kind, string Key, string Code, string? From, string? To);
+public sealed record ReportLine(string Kind, string Key, string Code, string? From, string? To, string? Detail = null);
 
 // One summary of a readable report: the overall code, the count and the resource lines.
 public sealed record ReportSummary(string Code, int Count, IReadOnlyList<ReportLine> Lines);
@@ -69,14 +69,17 @@ public static class UpdatePresentation
     {
         var kind = resource["kind"]?.GetValue<string>() ?? "model";
         var key = resource["key"]?.GetValue<string>() ?? "";
-        if (resource["current"] is not JsonObject current || resource["proposed"] is not JsonObject proposed) return new(kind, key, code, null, null);
+        // A chat template intervention says which reference to declare in the recipe.
+        var detail = code == "intervention-required" && kind == "template" && resource["diagnostic"] is { } diagnostic ? MessageData.FromNode(diagnostic) : null;
+        if (resource["current"] is not JsonObject current || resource["proposed"] is not JsonObject proposed) return new(kind, key, code, null, null, detail);
         if (kind == "backend") return new(kind, key, code, current["release"]?.ToString(), proposed["release"]?.ToString());
         static string? Short(JsonNode? commit) => commit?.GetValue<string>() is { Length: > 7 } text ? text[..7] : commit?.ToString();
-        return new(kind, key, code, Short(current["commit"]), Short(proposed["commit"]));
+        return new(kind, key, code, Short(current["commit"]), Short(proposed["commit"]), detail);
     }
 
     private static string Name(ReportLine line) =>
-        line.Kind switch { "backend" => "Backend", "companion" => Messages.UpdateCompanion.Format(line.Key), _ => Messages.UpdateModel.Format(line.Key) };
+        line.Kind switch { "backend" => "Backend", "companion" => Messages.UpdateCompanion.Format(line.Key),
+            "template" => Messages.UpdateTemplate.Format(line.Key), _ => Messages.UpdateModel.Format(line.Key) };
 
     private static string Glyph(string code) => code switch
     {
@@ -101,7 +104,7 @@ public static class UpdatePresentation
         "not-prepared" => Messages.UpdateNotPrepared,
         "inconclusive" => Messages.UpdateInconclusive,
         "query-failed" => Messages.UpdateQueryFailed,
-        "intervention-required" => Messages.UpdateIntervention,
+        "intervention-required" => line.Detail is { Length: > 0 } detail ? detail : Messages.UpdateIntervention,
         "orphaned" => Messages.UpdateOrphaned,
         var other => other
     };

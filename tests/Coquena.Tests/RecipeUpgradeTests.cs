@@ -14,6 +14,13 @@ namespace Coquena.Tests;
 
 internal static class RecipeUpgradeTests
 {
+    public static async Task RunSuite(string? product)
+    {
+        var root = Path.Combine(TestPaths.Base, "coquena-recipe-upgrade-" + Guid.NewGuid());
+        try { await Run(root, product); }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+    }
+
     public static async Task CrashWorker(string folder, ScopeWriteStage stage)
     {
         var selection = new RecipeSelection(folder); var context = ScopeContext.Project(selection.Files[0]);
@@ -89,6 +96,21 @@ internal static class RecipeUpgradeTests
             return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) });
         }
     }
+    private sealed class Mixed(ScopeContext context, byte[] bytes, HuggingFaceStore templates) : ICombinationResources
+    {
+        public Task<PreparationResource> PrepareAsync(PreparationRequest request, JsonObject? exact, CancellationToken cancellation) =>
+            request.Kind == "template"
+                ? new ScopedCombinationResources(context, new("win-x64", "fixture", null, [], null, [], new("unknown", ""), new("unknown", "")),
+                    templates, new Transport(bytes), new Quiet()).PrepareAsync(request, exact, cancellation)
+                : new Initial(context, bytes).PrepareAsync(request, exact, cancellation);
+    }
+    // Model metadata from one fixture, chat templates (owner/*) from another.
+    private sealed class Routed(HttpMessageHandler models, HttpMessageHandler templates) : HttpMessageHandler
+    {
+        private readonly HttpMessageInvoker modelInvoker = new(models), templateInvoker = new(templates);
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellation) =>
+            (request.RequestUri!.AbsolutePath.Contains("/owner/", StringComparison.Ordinal) ? templateInvoker : modelInvoker).SendAsync(request, cancellation);
+    }
     private sealed class Quiet : IModelSelectionInteraction
     {
         public bool IsInteractive => false;
@@ -128,6 +150,32 @@ internal static class RecipeUpgradeTests
         Check(new ScopedModels(first.Context).List().All(r => r!["installations"]!.AsArray().Count == 2), "each old revision retained with its prepared candidate");
         try { await Apply(first.Context, first.Selection, good); throw new Exception("expected consumed plan"); }
         catch (StorageException e) { Check(e.Code == "stale-update-plan", "consumed plan cannot be reapplied"); }
+        // A chat template in the same set is published only together with the models.
+        var mixedFolder = Path.Combine(root, "mixed"); Directory.CreateDirectory(mixedFolder);
+        File.WriteAllText(Path.Combine(mixedFolder, "coquena.yaml"), "models:\n  a: fixture/repository:Q4_0\ntemplates:\n  t: owner/old\npresets:\n  p:\n    args:\n      model: model://a\n      chat-template-file: template://t\n");
+        var mixedSelection = new RecipeSelection(mixedFolder); var mixedContext = ScopeContext.Project(mixedSelection.Files[0]);
+        var templateRemote = new TemplateTests.Remote();
+        using var templateClient = new HttpClient(new Routed(new Metadata(next), templateRemote));
+        var templateStore = new HuggingFaceStore(templateClient);
+        await new CombinationPreparation(mixedContext).PrepareAsync(mixedSelection, new Mixed(mixedContext, old, templateStore));
+        templateRemote.Version = 2;
+        await new RecipeUpdatePlans(mixedContext).UpdateAsync([mixedSelection], new HashSet<string>(),
+            new ResourceUpdateProbe(templateStore, (_, _) => throw new Exception("unexpected resolution"), new Quiet()));
+        var mixedLocks = Locks(mixedContext);
+        var templateInventory = new Coquena.Templates.ScopedTemplates(mixedContext).List().ToJsonString();
+        var failing = new Transport(next) { Fail = true };
+        try
+        {
+            await new RecipeUpgrade(mixedContext).ApplyAsync([mixedSelection], new HashSet<string>(), hardware, failing, failing, (_, _, _) => Task.CompletedTask, templateSource: templateStore);
+            throw new Exception("expected mixed failure");
+        }
+        catch (Exception e) when (e is DownloadException or HttpRequestException) { }
+        Check(Locks(mixedContext) == mixedLocks && new Coquena.Templates.ScopedTemplates(mixedContext).List().ToJsonString() == templateInventory &&
+            Directory.GetFiles(mixedContext.PathFor("templates/installations"), "*", SearchOption.AllDirectories).Length == 1,
+            "a failed model keeps the previous template resolution, inventory and files");
+        var mixedApplied = await new RecipeUpgrade(mixedContext).ApplyAsync([mixedSelection], new HashSet<string>(), hardware, new Transport(next), new Transport(next),
+            (_, _, _) => Task.CompletedTask, templateSource: templateStore);
+        Check(mixedApplied["applied"]!.GetValue<int>() == 2 && Locks(mixedContext).Contains(new string('c', 40)), "the retry publishes the model and the template together");
         var partial = await Setup("partial");
         var state = new ScopeStore(partial.Context).Read(); var docs = state.Documents.ToDictionary(d => d.Key, d => (JsonObject)d.Value.DeepClone());
         foreach (var d in docs.Values) d["revision"] = d["revision"]!.GetValue<long>() + 1;

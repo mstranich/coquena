@@ -180,7 +180,21 @@ public sealed class ResourceVerification(ScopeContext context, Action<int>? afte
             }
             var status = new[] { "mismatch", "missing-file", "read-error", "changed-during-read", "no-reference" }
                 .FirstOrDefault(s => checks.Any(c => c!["status"]!.GetValue<string>() == s)) ?? (checks.Count == 0 ? "no-reference" : checksum ? "verified" : "quick-ok");
-            var structure = item.Kind == "backend" ? "complete" : GgufInspection.InspectPaths(stamps.Select(s => s.Path).ToArray()).Status;
+            // A chat template must be present and readable UTF-8. A downloaded one also has
+            // its reference hash, compared with --checksum; a local file of the user has none,
+            // so availability is all that can be checked.
+            // The user edits a local file freely: its size or date is not a mismatch.
+            if (item.Kind == "template")
+            {
+                var available = stamps.All(s => s.Size >= 0 && Coquena.Templates.ScopedTemplates.Available(s.Path));
+                if (!available) status = "unavailable";
+                else if (!checksum && files.All(f => f!["integrity"] is null) && status is "mismatch" or "no-reference")
+                {
+                    foreach (var check in checks) check!["status"] = "quick-ok";
+                    status = "quick-ok";
+                }
+            }
+            var structure = item.Kind is "backend" or "template" ? "complete" : GgufInspection.InspectPaths(stamps.Select(s => s.Path).ToArray()).Status;
             if (structure != "complete" && status is "verified" or "quick-ok" or "no-reference") status = "invalid-structure";
             if (resource?["removal-pending"]?.GetValue<bool>() == true) status = "unavailable";
             result["status"] = status;

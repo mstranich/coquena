@@ -65,6 +65,18 @@ internal static partial class RecipeStructure
                     if (group == "companions" && resource.Get("type")?.Text is not ("mmproj" or "mtp"))
                         throw resource.Error("invalid-companion-type", "validation", Messages.RecipeCompanionRequiresTypeMmprojOrMtp.ToString());
                 }
+        Templates(root);
+    }
+
+    private static void Templates(RecipeValue root)
+    {
+        foreach (var template in root.Get("templates")?.Fields.Values ?? [])
+        {
+            if (template.Kind == RecipeKind.Null) continue;
+            foreach (var child in template.Fields.Values) Nonempty(child);
+            try { _ = Coquena.Templates.TemplateSource.FromRecipe(template); }
+            catch (Coquena.Templates.TemplateSourceException) { throw template.Error("invalid-template-source", "validation", Messages.TemplateInvalidSource.ToString()); }
+        }
     }
 
     internal static RecipeValue NormalizeModels(RecipeValue root)

@@ -12,7 +12,7 @@ public sealed record ResourceSelector(string Kind, string Name)
         var separator = value.IndexOf("://", StringComparison.Ordinal);
         if (separator < 0) throw new ArgumentException(Messages.ProjectUseBackendVariantModelKeyOrCompanion.ToString());
         var kind = value[..separator]; var name = value[(separator + 3)..];
-        if (kind is not ("backend" or "model" or "companion") || name.Length is 0 or > 512 || string.IsNullOrWhiteSpace(name) || name.Any(char.IsControl))
+        if (kind is not ("backend" or "model" or "companion" or "template") || name.Length is 0 or > 512 || string.IsNullOrWhiteSpace(name) || name.Any(char.IsControl))
             throw new ArgumentException(Messages.ProjectInvalidResourceReference.ToString());
         if (kind == "backend")
         {
@@ -20,6 +20,7 @@ public sealed record ResourceSelector(string Kind, string Name)
                 parts.Any(p => string.IsNullOrWhiteSpace(p) || p.IndexOfAny([':', '\\']) >= 0)))
                 throw new ArgumentException(Messages.ProjectUseABackendVariantAliasOrProject.ToString());
         }
+        else if (kind == "template") { }
         else if (name.Contains('/'))
         {
             var model = ModelRequest.Parse(name);

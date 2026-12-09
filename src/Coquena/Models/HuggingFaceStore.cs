@@ -177,6 +177,18 @@ public sealed class HuggingFaceStore(HttpClient client)
         return new($"{Host}/{revision.Repository}/resolve/{revision.Commit}/{EscapePath(path)}");
     }
 
+    internal async Task CopyFileAsync(RepositoryRevision revision, string path, Stream destination, CancellationToken cancellation)
+    {
+        Validate(revision); ValidatePath(path);
+        await ReadAsync(new($"{Host}/{revision.Repository}/raw/{revision.Commit}/{EscapePath(path)}"), null, cancellation, destination);
+    }
+
+    internal async Task CopyUrlAsync(Uri address, Stream destination, CancellationToken cancellation)
+    {
+        if (address.Scheme is not ("http" or "https")) throw Error("invalid-url", Messages.TemplateInvalidSource.ToString());
+        await ReadAsync(address, null, cancellation, destination);
+    }
+
     public async Task<string> ReadmeAsync(RepositoryRevision revision, CancellationToken cancellation = default)
     {
         Validate(revision);
@@ -186,7 +198,7 @@ public sealed class HuggingFaceStore(HttpClient client)
         catch (DecoderFallbackException) { throw Error("invalid-readme", Messages.ModelREADMEIsNotValidUTF.ToString()); }
     }
 
-    private async Task<(byte[] Bytes, string? Link)> ReadAsync(Uri uri, int limit, CancellationToken cancellation)
+    private async Task<(byte[] Bytes, string? Link)> ReadAsync(Uri uri, int? limit, CancellationToken cancellation, Stream? destination = null)
     {
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         budget.CancelAfter(TimeSpan.FromSeconds(20));
@@ -235,6 +247,11 @@ public sealed class HuggingFaceStore(HttpClient client)
                     throw Error("remote-status", Messages.ModelHFQueryFailedHTTP.Format((int)response.StatusCode));
                 if (response.Content.Headers.ContentLength > limit) throw Error("metadata-limit", Messages.ModelResponseExceedsMetadataLimit.ToString());
                 await using var stream = await response.Content.ReadAsStreamAsync(budget.Token);
+                if (destination is not null)
+                {
+                    await stream.CopyToAsync(destination, budget.Token);
+                    return ([], null);
+                }
                 using var buffer = new MemoryStream();
                 var block = new byte[16 * 1024];
                 int read;

@@ -36,7 +36,7 @@ internal static class InitCli
             Directory.CreateDirectory(metadata);
             AddExclusions(projectIgnore, [".env"]);
             AddExclusions(metadataIgnore,
-                ["/local/", "/combinations/*/local/", "/models/", "/backends/",
+                ["/local/", "/combinations/*/local/", "/models/", "/templates/", "/backends/",
                  "/downloads/", "/tmp/", "/logs/"]);
 
             // Init brings the project to this version: the generated schema and the recipe's
