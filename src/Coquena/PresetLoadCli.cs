@@ -35,7 +35,7 @@ internal static class PresetLoadCli
         }
         try
         {
-            if (ChatCli.Resolve(reference, serviceName, output, error, offerStart: false) is not var (_, address, entry)) return 2;
+            if (ChatCli.Resolve(reference, serviceName, output, error, offerStart: false) is not var (target, address, entry)) return 2;
             using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
             { Timeout = TimeSpan.FromSeconds(30) };
             var router = new LlamaPresetRouter(client, address);
@@ -46,7 +46,7 @@ internal static class PresetLoadCli
                 output.Write(Messages.PresetUnloadBusyQuestion.Format(entry));
                 if (!Messages.IsYes(Console.ReadLine())) return 130;
             }
-            output.WriteLine(PresetLoad.RunAsync(router, entry, load, CancellationToken.None).GetAwaiter().GetResult());
+            output.WriteLine(PresetLoad.RunRestoringAsync(target.Store, target.Service!.ServiceId, router, router, entry, load, CancellationToken.None).GetAwaiter().GetResult());
             return 0;
         }
         catch (StorageException e)

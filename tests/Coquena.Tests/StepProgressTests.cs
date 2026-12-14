@@ -66,6 +66,18 @@ internal static class StepProgressTests
             step.Done();
         }
         check(held.ToString().Contains("✔ Iniciar el servicio"), "progress resumes after a question");
+        // The download in progress is one line under the running step.
+        var downloading = new StringWriter();
+        using (var progress = new StepProgress(LiveLine.Wrap(downloading), interactive: true, verbose: false, Glyphs.Unicode))
+        {
+            var step = progress.Begin("Preparar backend y modelos");
+            LiveLine.Update("Model tiny · 1 GiB of 2 GiB");
+            Thread.Sleep(3 * Spinner.PeriodMilliseconds);
+            step.Done();
+        }
+        var drawnText = downloading.ToString();
+        check(drawnText.Contains("  Model tiny · 1 GiB of 2 GiB") && drawnText.LastIndexOf("1 GiB", StringComparison.Ordinal) < drawnText.LastIndexOf("✔ Preparar", StringComparison.Ordinal),
+            "download progress is drawn inside the step block and ends with its step");
         check(Spinner.Frame(0) == "⠋" && Spinner.Frame(120) == "⠙", "spinner frames advance every 120 ms");
     }
 }

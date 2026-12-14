@@ -303,11 +303,14 @@ public static class PublicationCli
                     exit = frontend is null ? ScopedServiceCli.Run(startArgs.ToArray(), detail, error)
                         : await frontend.StartService(startArgs.ToArray(), detail, error);
                 }
+                catch (StorageException failure) when (failure.Code == "preset-warmup-failed") { error.WriteLine(failure.Message); exit = 8; }
                 catch { starting.Fail(); throw; }
             }
-            if (exit != 0) { starting.Fail(); return exit; }
-            starting.Done();
             running = lifecycle.Reconcile(service.ServiceId);
+            // A start that fails but leaves the server up (a preload of what was published
+            // before) does not stop this up: the current recipe is published next.
+            if (exit != 0) { starting.Fail(); if (!running) return exit; }
+            else starting.Done();
             if (!running) throw new StorageException("service-stopped", Messages.PublicationEndedAfterStart);
         }
         var active = targetStore.Read().Documents.GetValueOrDefault(targetStore.RuntimeDocumentPath(service.ServiceId, "active"))?["data"];
@@ -323,12 +326,17 @@ public static class PublicationCli
             if (reconciled.Confirmed && reconciled.WarmupFailed && router is not null)
             {
                 var restored = reconciled.Restored ? reconciled : await manager.RestoreFailedAsync(identity.RecipeId, router, true, Confirm, cancellation);
+                if (!withdrawing && continueAfterRecovery && restored?.Confirmed != false)
+                {
+                    output.WriteLine(Messages.PreviousLoadFailureRetrying.Format(string.Join(", ", reconciled.FailedEntries ?? [])));
+                    return await RunAsync(args, output, error, interaction, continueAfterRecovery: false, frontend: frontend, steps: steps);
+                }
                 error.WriteLine(Messages.PresetsNotLoaded.Format(string.Join(", ", reconciled.FailedEntries ?? [])));
                 output.WriteLine(restored?.Confirmed == true ? Messages.PresetsRestored
                     : Messages.PresetsNotLoadedCheck);
                 return restored?.Confirmed == false ? 9 : 8;
             }
-            if (reconciled.Confirmed && action == "up" && continueAfterRecovery)
+            if (reconciled.Confirmed && !withdrawing && continueAfterRecovery)
             {
                 output.WriteLine(Messages.PreviousUpContinuing);
                 return await RunAsync(args, output, error, interaction, continueAfterRecovery: false, frontend: frontend, steps: steps);
@@ -340,11 +348,20 @@ public static class PublicationCli
         if (!withdrawing && router is not null)
         {
             var restoration = await manager.RestoreFailedAsync(identity.RecipeId, router, true, Confirm, cancellation);
-            if (restoration is not null)
+            if (restoration is { Confirmed: false })
             {
                 error.WriteLine(Messages.PresetsNotLoaded.Format(string.Join(", ", restoration.FailedEntries ?? [])));
-                output.WriteLine(restoration.Confirmed ? Messages.LoadFailedRestored : Messages.RestorationUnconfirmed);
-                return restoration.Confirmed ? 8 : 9;
+                output.WriteLine(Messages.RestorationUnconfirmed);
+                return 9;
+            }
+            if (restoration is not null)
+            {
+                output.WriteLine(Messages.PreviousLoadFailureRetrying.Format(string.Join(", ", restoration.FailedEntries ?? [])));
+                // The entries kept from this consumer come from the restored composition, not the failed one.
+                publication = (store.Read().Documents["local/recipes.json"]["data"]!["recipes"]!.AsArray()
+                    .Single(r => r!["recipe-id"]!.GetValue<string>() == identity.RecipeId)!["publications"] as JsonArray)?.SingleOrDefault(p =>
+                        p!["service-id"]!.GetValue<string>() == service.ServiceId &&
+                        (p["target-scope-id"]?.GetValue<string>() == targetScopeId || p["target-root"]!.GetValue<string>() == targetContext.Root));
             }
         }
         var presets = new List<PublishedPreset>(); Action? validate = null; StepProgress.Step? preparing = null;
@@ -385,8 +402,7 @@ public static class PublicationCli
             // The same backend is checked once per resource that needs it; each warning is shown once.
             var warned = new HashSet<string>(StringComparer.Ordinal);
             var resources = new ScopedCombinationResources(context, HardwareProbe.Inspect(), new HuggingFaceStore(http), transport,
-                new HeldModelSelection(frontend?.Models ?? new ConsoleModelSelectionInteraction(), steps), warning: message => { if (warned.Add(message)) error.WriteLine(message); },
-                downloadProgress: operation => { if (preparing is not null) using (var detail = preparing.Writer()) DownloadCli.Show(operation, detail); });
+                new HeldModelSelection(frontend?.Models ?? new ConsoleModelSelectionInteraction(), steps), warning: message => { if (warned.Add(message)) error.WriteLine(message); });
             PreparedCombination prepared;
             preparing = steps.Begin(Messages.StepPrepareResources);
             ConsoleCancelEventHandler cancel = (_, e) => { e.Cancel = true; stopped.Cancel(); };
@@ -443,6 +459,7 @@ public static class PublicationCli
             return 0;
         }
         output.WriteLine(result.Confirmed ? (result.WarmupFailed ? (result.Restored ? Messages.LoadFailedEntriesRestored : Messages.LoadFailedNoSnapshot) : Messages.CompositionConfirmed) : Messages.ResultUnconfirmed);
+        if (result.NotReloaded is { Length: > 0 } notReloaded) error.WriteLine(Messages.PresetsNotLoaded.Format(string.Join(", ", notReloaded)));
         return !result.Confirmed ? 9 : result.WarmupFailed ? 8 : 0;
     }
 

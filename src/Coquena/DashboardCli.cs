@@ -668,7 +668,7 @@ internal static partial class DashboardCli
             if (operation is { IsCompleted: true } completed)
             {
                 operation = null;
-                LiveLine.Finish();
+                LiveLine.Drop();
                 selectedSnapshot = null;
                 serviceNote = null;
                 RefreshTargets();
@@ -2767,7 +2767,7 @@ internal static partial class DashboardCli
                 try
                 {
                     var result = await steps.Run((load ? Messages.StepLoadPreset : Messages.StepUnloadPreset).Format(entry),
-                        _ => PresetLoad.RunAsync(router, entry, load, stop.Token));
+                        _ => PresetLoad.RunRestoringAsync(loadTarget.Store, loadTarget.Service!.ServiceId, router, router, entry, load, stop.Token));
                     publicationExit = 0;
                     return result;
                 }

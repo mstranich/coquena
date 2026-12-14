@@ -11,6 +11,8 @@ public static partial class Messages
     public static readonly Text PresetLoadRejected = new("The server rejected loading {0}.");
     public static readonly Text PresetUnloadRejected = new("The server rejected unloading {0}.");
     public static readonly Text PresetLoadFailed = new("Loading {0} failed; see the service log.");
+    public static readonly Text PreviousPresetLoaded = new("The previous version was restored and loaded.");
+    public static readonly Text PreviousPresetNotLoaded = new("The previous version was restored but did not load: {0}");
     public static readonly Text PresetLoadDone = new("{0} loaded.");
     public static readonly Text PresetUnloadDone = new("{0} unloaded.");
     public static readonly Text PresetStateTimeout = new("{0} did not reach the requested state within {1} s.");

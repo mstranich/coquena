@@ -308,8 +308,7 @@ public static class ScopedServiceCli
         using var http = new HttpClient();
         using var transport = new OfficialArtifactTransport();
         var resources = new ScopedCombinationResources(target.Context, HardwareProbe.Inspect(), new HuggingFaceStore(http), transport,
-            interaction, warning: message => error.WriteLine(message), serviceName: target.Service.Name,
-            downloadProgress: operation => DownloadCli.Show(operation, output));
+            interaction, warning: message => error.WriteLine(message), serviceName: target.Service.Name);
         var prepared = await new CombinationPreparation(target.Context).PrepareServiceAsync(target.Selection, resources,
             privateResources || target.Context.IsGlobal, cancellation: cancellation);
         var recipe = RecipeReader.Read(target.Selection);

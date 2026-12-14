@@ -614,6 +614,8 @@ Up, down, apply y withdraw muestran sus pasos (validar la receta, iniciar el
 servicio, preparar backend y modelos, publicar los presets) con el mismo progreso
 en la CLI y en la TUI. Cada paso muestra su detalle sólo si falla; `--verbose`
 lo muestra siempre.
+La descarga en curso se ve siempre, en una línea bajo el paso con lo transferido y
+el tamaño del archivo.
 `backend remove <id-instalación>` retira una instalación gestionada elegible
 del ámbito elegido. Usa las mismas protecciones que prune. Un ID ajeno al
 ámbito es una selección inválida. Una instalación protegida requiere

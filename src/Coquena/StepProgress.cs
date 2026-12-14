@@ -29,7 +29,11 @@ public sealed class StepProgress : IDisposable
         this.verbose = verbose;
         this.glyphs = glyphs ?? (this.interactive ? Glyphs.ForConsole() : Glyphs.Text);
         if (this.interactive && this.glyphs.Animated)
+        {
+            // The block owns the bottom of the screen: the download line is drawn inside it.
+            LiveLine.Silence(true);
             timer = new Timer(_ => { lock (gate) Redraw(); }, null, Spinner.PeriodMilliseconds, Spinner.PeriodMilliseconds);
+        }
     }
 
     // Steps kept for a view that draws them itself.
@@ -124,8 +128,8 @@ public sealed class StepProgress : IDisposable
         {
             if (step.State != StepState.Running) return;
             step.State = state; step.Note = note;
-            // In a view, the live download line belongs to the step that just ended.
-            if (output is null) LiveLine.Finish();
+            // The live download line belongs to the step that just ended.
+            if (output is null || timer is not null) LiveLine.Drop();
             if (output is null) return;
             if (interactive) Clear();
             output.WriteLine(Format(new(step.Label, state, note), glyphs));
@@ -150,7 +154,18 @@ public sealed class StepProgress : IDisposable
         var running = steps.Where(s => s.State == StepState.Running).ToArray();
         foreach (var step in running) output!.WriteLine(Format(new(step.Label, StepState.Running, null), glyphs));
         drawn = running.Length;
+        if (running.Length > 0 && LiveLine.Current is { } detail) { output!.WriteLine("  " + Fit(detail)); drawn++; }
         output!.Flush();
+    }
+
+    // A wrapped line would leave rows behind when the block is erased.
+    private static string Fit(string line)
+    {
+        int width;
+        try { width = Console.WindowWidth; }
+        catch (IOException) { width = 0; }
+        var room = (width > 0 ? width : 80) - 3;
+        return line.Length <= room ? line : "…" + line[^Math.Max(1, room - 1)..];
     }
 
     public void Dispose()
@@ -160,6 +175,7 @@ public sealed class StepProgress : IDisposable
         {
             // A step left open was interrupted: fix it as failed so the screen is not left animated.
             foreach (var step in steps.Where(s => s.State == StepState.Running).ToArray()) End(step, StepState.Failed, "interrumpido");
+            if (timer is not null) LiveLine.Silence(false);
         }
     }
 

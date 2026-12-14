@@ -37,6 +37,7 @@ public sealed partial class ScopedServiceProcess
             throw new StorageException("instance-conflict", Messages.ServerLastGoodVersionDoesNotMatchSelected.ToString());
         string? failedCandidate = null, failedCode = null;
         var recoveryResult = "not-attempted";
+        var failedBefore = PresetPublication.Service(before, serviceId)["recovery"]?["candidate-failed"]?.GetValue<bool>() == true;
         var available = running;
         try
         {
@@ -58,7 +59,7 @@ public sealed partial class ScopedServiceProcess
                     var result = await StartLockedAsync(serviceId, plan, cancellation, forceRequested);
                     available = true;
                     RecordRecovery(serviceId, null, "candidate-succeeded", result);
-                    ReportRecovery(serviceId, Messages.RecoveryCleared, warning: false);
+                    if (failedBefore || failedCandidate is not null) ReportRecovery(serviceId, Messages.RecoveryCleared, warning: false);
                     return result;
                 }
                 catch (Exception failure) when (Recoverable(failure))

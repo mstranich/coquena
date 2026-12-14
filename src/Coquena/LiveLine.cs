@@ -37,10 +37,13 @@ public static class LiveLine
             target = Console.Error;
             live = !Console.IsErrorRedirected && Environment.GetEnvironmentVariable("TERM") != "dumb" &&
                 Console.OutputEncoding.CodePage == 65001;
-            Console.SetOut(new Closing(Console.Out));
-            Console.SetError(new Closing(Console.Error));
+            Console.SetOut(Wrap(Console.Out));
+            Console.SetError(Wrap(Console.Error));
         }
     }
+
+    // A writer that closes the live line before writing, as Console is wrapped.
+    public static TextWriter Wrap(TextWriter inner) => new Closing(inner);
 
     public static void Update(string line)
     {
@@ -61,12 +64,22 @@ public static class LiveLine
     {
         lock (Gate)
         {
-            if (text is null) return;
+            // While silenced the text belongs to whoever draws the screen: its own writes keep it.
+            if (text is null || silenced) return;
             text = null;
-            if (silenced) return;
             timer?.Dispose(); timer = null;
             target!.WriteLine();
             target.Flush();
+        }
+    }
+
+    // The work the line reported has ended.
+    public static void Drop()
+    {
+        lock (Gate)
+        {
+            if (silenced) text = null;
+            else Finish();
         }
     }
 

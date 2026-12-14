@@ -330,6 +330,20 @@ con recuperación exitosa; no supone vigilancia permanente.
 
 ## Restauración acotada de presets
 
+Un fallo de carga anterior no consume la invocación siguiente. `up` y `apply` avisan
+el fallo, restauran lo que corresponda y publican en esa misma invocación la receta
+actual. Una entrada con precarga declarada que figura como fallida se vuelve a
+cargar aunque su definición no haya cambiado. Sólo una restauración sin confirmar
+detiene la operación antes de publicar. Tras restaurar por un fallo de la receta
+actual, las entradas restauradas con precarga declarada se vuelven a cargar. Si al
+arrancar el servicio falla una precarga y el servidor queda disponible, `up` sigue y
+publica la receta actual.
+
+Si `load`, desde la CLI o la TUI, falla en una entrada cuya última publicación la
+cambió, se restaura la definición anterior y se carga en la misma invocación; el
+comando sigue informando el fallo de lo pedido. Con peticiones activas que exijan
+confirmación no se republica.
+
 Si falla una entrada durante o después de apply, se intenta restaurar únicamente
 las entradas afectadas a su snapshot publicado anterior; se conservan las demás.
 No se supone atomicidad ni rollback nativo del backend. Si restaurar requiere

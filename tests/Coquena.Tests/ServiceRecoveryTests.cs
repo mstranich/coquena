@@ -53,6 +53,7 @@ internal static class ServiceRecoveryTests
             Check(Good()?["draft"]?.GetValue<bool>() == true, "explicit draft permission permits promotion after health");
             lifecycle.Stop(service.ServiceId);
             var first = await Run(_ => Task.FromResult(Plan()));
+            Check(!output.ToString().Contains(Messages.RecoveryCleared), "a start without a previous failure reports no discarded record");
             var goodSnapshot = Good()!["snapshot"]!.DeepClone();
             Check(Good()!["draft"]?.GetValue<bool>() == false, "saved candidate becomes last-good after local health");
             var attempts = 0;

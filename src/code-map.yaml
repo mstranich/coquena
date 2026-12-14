@@ -102,6 +102,7 @@ features:
     implementation:
       - src/Coquena/Servers/PresetLoad.cs
       - src/Coquena/Servers/LlamaPresetRouter.cs
+      - src/Coquena/Servers/PresetPublication.cs
       - src/Coquena/ChatCli.cs
     tests:
       - tests/Coquena.Tests/PresetLoadTests.cs

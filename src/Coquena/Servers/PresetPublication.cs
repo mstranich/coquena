@@ -9,7 +9,7 @@ using Coquena.Storage;
 namespace Coquena.Servers;
 
 public sealed record PublishedPreset(string Name, string Ini, string[] ExpectedArguments, JsonArray Resources, bool Warmup);
-public sealed record PublicationResult(bool Confirmed, bool WarmupFailed = false, string[]? FailedEntries = null, bool Restored = false, string[]? ChangedEntries = null);
+public sealed record PublicationResult(bool Confirmed, bool WarmupFailed = false, string[]? FailedEntries = null, bool Restored = false, string[]? ChangedEntries = null, string[]? NotReloaded = null);
 public enum PublicationStage { Reserved, IniPublished, Sent, Observed }
 
 // Network operations are deliberately separate from short generation commits.
@@ -96,23 +96,23 @@ public sealed class PresetPublication(ScopeStore consumer, ScopeStore target, st
                 var names = presets.Select(p => p.Name).ToHashSet(StringComparer.Ordinal);
                 var failures = observed.Where(p => names.Contains(p!["id"]!.GetValue<string>()) && p["status"]?["failed"]?.GetValue<bool>() == true)
                     .Select(p => p!["id"]!.GetValue<string>()).ToArray();
-                if (failures.Length != 0) return new(true, true, failures);
-                if (resumeWarmup && !skipWarmup)
+                // A recorded failure is not a verdict: a declared warmup is attempted again.
+                var pendingWarmup = skipWarmup ? [] : presets.Where(p => p.Warmup && (failures.Contains(p.Name, StringComparer.Ordinal) ||
+                    resumeWarmup && observed.SingleOrDefault(o => o!["id"]!.GetValue<string>() == p.Name)?["status"]?["value"]?.GetValue<string>() != "loaded")).ToArray();
+                failures = failures.Where(name => !pendingWarmup.Any(p => p.Name == name)).ToArray();
+                if (pendingWarmup.Length != 0)
                 {
-                    var pendingWarmup = presets.Where(p => p.Warmup && observed.SingleOrDefault(o => o!["id"]!.GetValue<string>() == p.Name)?["status"]?["value"]?.GetValue<string>() != "loaded").ToArray();
-                    if (pendingWarmup.Length != 0)
+                    if (await router.ActivityAsync(pendingWarmup.Select(p => p.Name).ToArray(), cancellation) is string activity)
                     {
-                        if (await router.ActivityAsync(pendingWarmup.Select(p => p.Name).ToArray(), cancellation) is string activity)
-                        {
-                            if (!interactive) throw new StorageException("interaction-required", activity);
-                            if (!confirm(activity)) throw new OperationCanceledException();
-                        }
-                        var failed = new List<string>();
-                        foreach (var preset in pendingWarmup)
-                            if (!await router.WarmupAsync(preset.Name, cancellation)) failed.Add(preset.Name);
-                        if (failed.Count != 0) return new(true, true, failed.ToArray());
+                        if (!interactive) throw new StorageException("interaction-required", activity);
+                        if (!confirm(activity)) throw new OperationCanceledException();
                     }
+                    var failed = new List<string>(failures);
+                    foreach (var preset in pendingWarmup)
+                        if (!await router.WarmupAsync(preset.Name, cancellation)) failed.Add(preset.Name);
+                    failures = failed.ToArray();
                 }
+                if (failures.Length != 0) return new(true, true, failures);
             }
             return new(true);
         }
@@ -197,7 +197,15 @@ public sealed class PresetPublication(ScopeStore consumer, ScopeStore target, st
             catch (Exception e) when (e is HttpRequestException or IOException or OperationCanceledException)
             { SetPhase(recipeId, operation, "uncertain"); return new(false, true, failedEntries.ToArray()); }
             var restored = await ReconcileCoreAsync(recipeId, router, false, cancellation);
-            return new(restored.Confirmed, true, failedEntries.ToArray(), restored.Confirmed);
+            // The previous version is loaded again, not only published.
+            var notReloaded = new List<string>();
+            foreach (var entry in restoration.SelectMany(c => c!["presets"]!.AsArray()))
+            {
+                var name = entry!["name"]!.GetValue<string>();
+                if (restored.Confirmed && entry["warmup"]!.GetValue<bool>() && failedEntries.Contains(name, StringComparer.Ordinal) &&
+                    !await router!.WarmupAsync(name, cancellation)) notReloaded.Add(name);
+            }
+            return new(restored.Confirmed, true, failedEntries.ToArray(), restored.Confirmed, NotReloaded: notReloaded.ToArray());
         }
         return new(true, ChangedEntries: affected);
     }

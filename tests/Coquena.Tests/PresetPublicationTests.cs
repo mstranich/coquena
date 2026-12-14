@@ -120,6 +120,14 @@ internal static class PresetPublicationTests
                 File.WriteAllText(yaml, definition.Replace("custom-batch: 512", "custom-batch: 768"));
                 Cli(0, "up");
                 await CheckBatch("cli/first", "768");
+                // A load that failed earlier does not consume the next up: it publishes the edited recipe.
+                if (await router.WarmupAsync("cli/first", default)) throw new Exception("La fixture sin tensores cargó.");
+                File.WriteAllText(yaml, definition.Replace("custom-batch: 512", "custom-batch: 640"));
+                Cli(0, "up");
+                await CheckBatch("cli/first", "640");
+                File.WriteAllText(yaml, definition.Replace("custom-batch: 512", "custom-batch: 768"));
+                Cli(0, "up");
+                await CheckBatch("cli/first", "768");
                 if (new RecipeRegistry(new ScopeStore(ScopeContext.Project(yaml))).Resources().Any(r => r.Kind == "backend")) throw new Exception("Publicar preparó backend propio no seleccionado.");
                 var overlay = Path.Combine(cliFolder, "coquena.local.yaml");
                 File.WriteAllText(overlay, "presets:\n  first:\n    enable: false\n  second:\n    enable: true\n");
@@ -220,6 +228,17 @@ internal static class PresetPublicationTests
                     if (PublicationCli.Run(["down", "--base", selfFolder], ownOutput, ownError, ownDecision) != 0 || !ownLifecycle.Reconcile(ownService.ServiceId))
                         throw new Exception("Down detuvo servicio propio.");
                     if ((await router.ObserveAsync(default)).Any(p => p!["id"]!.GetValue<string>() == "own/local")) throw new Exception("Down no retiró todos los destinos registrados.");
+                    // A preload failing at start does not consume the up: one invocation publishes the current recipe.
+                    File.WriteAllText(selfYaml, File.ReadAllText(selfYaml).Replace("publish-to: global", "publish-to: self"));
+                    ownLifecycle.Stop(ownService.ServiceId, () => true);
+                    var ownConsumer = new RecipeRegistry(ownStore).EnsureProjectConsumer([selfYaml], "own");
+                    await new PresetPublication(ownStore, ownStore, ownService.ServiceId).PublishAsync(ownConsumer.RecipeId,
+                        [Preset("own/broken", warmup: true)], "fixture", "own", true, true, _ => true, null);
+                    using var retryOutput = new StringWriter(); using var retryError = new StringWriter();
+                    var retried = PublicationCli.Run(["up", "--start-service", "--private", "--base", selfFolder], retryOutput, retryError, ownDecision);
+                    var ini = File.ReadAllText(ownIni);
+                    if (retried != 0 || !ini.Contains("[own/local]") || ini.Contains("[own/broken]"))
+                        throw new Exception($"Up tras fallo de precarga al iniciar: {retried}; {retryOutput}{retryError}");
                 }
                 finally { ownLifecycle.Stop(ownService.ServiceId, () => true); }
             }
@@ -375,11 +394,20 @@ internal static class PresetPublicationTests
         Check(warmed.Confirmed && !warmed.WarmupFailed && router.Warmups == 1, "explicit warmup succeeds after confirmed publication");
         await Publish(manager, a.Recipe, [Preset("coding/new", warmup: true)]);
         Check(router.Warmups == 1, "unchanged entry is not warmed again");
+        var stale = router.TransformObservation;
+        router.TransformObservation = observed =>
+        {
+            stale?.Invoke(observed);
+            observed.Single(p => p!["id"]!.GetValue<string>() == "coding/new")!["status"]!["failed"] = true;
+        };
+        var retriedLoad = await Publish(manager, a.Recipe, [Preset("coding/new", warmup: true)]);
+        Check(retriedLoad.Confirmed && !retriedLoad.WarmupFailed && router.Warmups == 2, "unchanged entry recorded as failed is loaded again");
+        router.TransformObservation = stale;
         router.FailWarmup = true;
         var failed = await Publish(manager, a.Recipe, [Preset("coding/new", "failed.gguf", warmup: true), Preset("coding/good", "good.gguf")]);
-        Check(failed.Confirmed && failed.WarmupFailed && router.Warmups == 2 &&
+        Check(failed.Confirmed && failed.WarmupFailed && router.Warmups == 4 &&
             router.Catalog.Any(p => p!["id"]!.GetValue<string>() == "coding/new") && router.Catalog.Any(p => p!["id"]!.GetValue<string>() == "coding/good"),
-            "warmup failure restores failed entry and preserves successful sibling without restart");
+            "warmup failure restores and reloads the previous entry and preserves successful sibling without restart");
         await Publish(manager, a.Recipe, []);
         Check(router.Catalog.Count == 1 && router.Catalog[0]!["id"]!.GetValue<string>() == "news/summary", "down removes only current consumer");
         router.TransformObservation = null;
@@ -449,6 +477,14 @@ internal static class PresetPublicationTests
         var immediate = await Publish(manager, a.Recipe, [Preset("new-name/chat", "immediate-failure.gguf"), Preset("new-name/sibling", "accepted-sibling.gguf")]);
         Check(immediate.Confirmed && immediate.WarmupFailed && immediate.Restored && File.ReadAllText(manager.IniPath).Contains("accepted-sibling.gguf") &&
             !File.ReadAllText(manager.IniPath).Contains("immediate-failure.gguf"), "failure observed during reload is restored per entry while preserving successful changes");
+        await Publish(manager, a.Recipe, [Preset("new-name/chat", "good-load.gguf")]);
+        await Publish(manager, a.Recipe, [Preset("new-name/chat", "bad-load.gguf")]);
+        router.FailModel = "bad-load.gguf";
+        router.Activity = null;
+        try { await PresetLoad.RunRestoringAsync(target, service.ServiceId, router, router, "new-name/chat", true, default, TimeSpan.Zero); throw new Exception("expected load failure"); }
+        catch (StorageException e) when (e.Code == "load-failed")
+        { Check(e.Message.Contains(Messages.PreviousPresetLoaded) && router.LoadedModel == "good-load.gguf" && File.ReadAllText(manager.IniPath).Contains("good-load.gguf"),
+            "failed load restores and loads the previous version in the same invocation"); }
         router.Unavailable = true;
         reloads = router.Reloads;
         try { await Publish(manager, a.Recipe, []); throw new Exception("Expected unavailable router to block withdrawal"); }
@@ -590,8 +626,24 @@ internal static class PresetPublicationTests
         }
     }
 
-    private sealed class Router(string ini) : IPresetRouter
+    private sealed class Router(string ini) : IPresetRouter, IPresetLoader
     {
+        public string? FailModel, LoadedModel;
+        public Task<(bool Loaded, bool Failed)> LoadStateAsync(string name, CancellationToken cancellation)
+        {
+            var status = Catalog.Single(p => p!["id"]!.GetValue<string>() == name)!["status"]!;
+            return Task.FromResult((status["value"]?.GetValue<string>() == "loaded", status["failed"]?.GetValue<bool>() == true));
+        }
+        public Task<bool> RequestLoadAsync(string name, CancellationToken cancellation)
+        {
+            var status = Catalog.Single(p => p!["id"]!.GetValue<string>() == name)!["status"]!;
+            var model = status["args"]!.AsArray()[1]!.GetValue<string>();
+            if (model == FailModel) status["failed"] = true;
+            else { status["value"] = "loaded"; LoadedModel = model; }
+            return Task.FromResult(true);
+        }
+        public Task<bool> RequestUnloadAsync(string name, CancellationToken cancellation) => Task.FromResult(true);
+        public Task<bool> ProcessingAsync(string name, CancellationToken cancellation) => Task.FromResult(false);
         public JsonArray Catalog = [];
         public int Reloads, Warmups;
         public bool LoseResponse, Reject, FailWarmup, Unavailable;

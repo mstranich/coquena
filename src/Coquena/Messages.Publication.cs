@@ -38,7 +38,7 @@ public static partial class Messages
     public static readonly Text PreviousUpContinuing = new("A previous «up» had been left unfinished; it was completed. Continuing with this «up».");
     public static readonly Text PreviousUpCompleted = new("A previous «up» that had been left unfinished was completed; repeat the command to publish the new changes.");
     public static readonly Text PreviousUpUnknown = new("It is not known whether a previous «up» finished; nothing was deleted or modified. Check «service show» before retrying.");
-    public static readonly Text LoadFailedRestored = new("Load failure detected; affected entries restored without restarting. Repeat to apply another candidate.");
+    public static readonly Text PreviousLoadFailureRetrying = new("Warning: these presets had failed to load: {0}. Publishing the current recipe.");
     public static readonly Text RestorationUnconfirmed = new("Restoration not confirmed; operation and resources kept.");
     public static readonly Text PublishedNameKept = new("The intent uses {0}; the published name {1} is kept until a confirmed withdrawal.");
     public static readonly Text PublicationPresetMissing = new("{0} is not declared in the recipe {1}.");
