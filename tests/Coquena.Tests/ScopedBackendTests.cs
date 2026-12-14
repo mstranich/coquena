@@ -98,6 +98,11 @@ internal static class ScopedBackendTests
         catch (DownloadException e) { Check(e.Code == code, "Expected " + code + ", got " + e.Code); }
         catch (Coquena.Storage.StorageException e) { Check(e.Code == code, "Expected " + code + ", got " + e.Code); }
     }
+    private sealed class Halted(CancellationTokenSource stop) : IDownloadTransport
+    {
+        public Task<HttpResponseMessage> OpenAsync(OperationDocument operation, int file, long offset, CancellationToken cancellation)
+        { stop.Cancel(); throw new OperationCanceledException(stop.Token); }
+    }
     public static async Task Run(string? executable = null)
     {
         var root = Path.Combine(TestPaths.Base, "coquena-048-" + Guid.NewGuid().ToString("N"));
@@ -125,6 +130,17 @@ internal static class ScopedBackendTests
         manager.Protect(second.InstallationId, false);
         Check(manager.List().SelectMany(r => r!["installations"]!.AsArray()).Single(i => i!["installation-id"]!.GetValue<string>() == second.InstallationId)!["protected"]!.GetValue<bool>() == false,
             "unprotect preserves files and intent references");
+
+        // An interrupted download is resumed by the next preparation instead of starting another.
+        var halted = Project(Path.Combine(root, "halted"));
+        var again = new ScopedBackends(halted, fixture.Resolve, Probe);
+        using (var stop = new CancellationTokenSource())
+            await Expect("transfer-paused", () => again.DownloadAsync(new("b1", "cpu"), hardware, new Halted(stop), cancellation: stop.Token));
+        var unfinished = new ScopeTransfers(halted).Downloads.List("backend").Single().Id;
+        var resumedIds = new List<Guid>();
+        await again.DownloadAsync(new("b1", "cpu"), hardware, fixture, progress: o => resumedIds.Add(o.Id));
+        Check(resumedIds.All(i => i == unfinished) && resumedIds.Count > 0 && new ScopeTransfers(halted).Downloads.List("backend").Length == 0 &&
+            again.List().Single()!["installations"]!.AsArray().Count == 1, "preparing again resumes the unfinished backend download");
 
         var warnings = new List<string>(); calls = fixture.Calls;
         var incompatible = await manager.PrepareAsync(own.ServiceId, new("b1", "cuda@13"), a.Base, hardware, fixture, warning: warnings.Add);

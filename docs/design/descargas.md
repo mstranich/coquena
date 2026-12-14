@@ -95,6 +95,12 @@ Si falla la escritura del checkpoint, el diagnóstico `checkpoint-write-failed`
 incluye el HRESULT del sistema operativo y lo identifica como persistencia local,
 sin atribuirlo a la red o al proveedor remoto.
 
+Volver a preparar una receta (`up`, `apply` u otra preparación) retoma la descarga
+sin terminar de la misma selección, sin volver a consultar el repositorio ni preguntar
+qué variante usar, y continúa en la misma invocación. Si la receta cambió de modelo,
+cuantización, revisión o archivos, no se retoma esa descarga. Para elegir otra variante
+de la misma cuantización, primero se cancela la descarga pendiente.
+
 Continuar el mismo contenido y GUID. Comprobar tamaño real del parcial y checkpoint:
 un parcial menor no puede declararse completo; bytes adicionales sólo se aceptan
 tras reconciliación verificable.

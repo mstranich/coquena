@@ -189,14 +189,18 @@ public sealed class ScopedBackends(ScopeContext context,
                     if (explicitlyRequested) Protect(result.InstallationId, true);
                     return result;
                 }
+        var transfers = new ScopeTransfers(context, validateBackend: ValidateOfficial);
+        // An earlier preparation that left this same selection unfinished is resumed.
+        var unfinished = Directory.Exists(context.PathFor("downloads")) ? transfers.Downloads.List("backend").FirstOrDefault(o =>
+            o.ScopePublication is not null && o.State is not ("cancelled" or "completed") && o.BackendSelection is { } previous &&
+            JsonNode.DeepEquals(SelectionNode(previous), SelectionNode(selected))) : null;
         var id = Guid.NewGuid();
-        var operation = new OperationDocument(1, id, "backend", $"ggml/{candidate.Variant}:{candidate.Release}", null, selected,
+        var operation = unfinished ?? new OperationDocument(1, id, "backend", $"ggml/{candidate.Variant}:{candidate.Release}", null, selected,
             selected.Artifacts.Select((a, i) => new TransferRecord(a.Path, $"downloads/{id:D}/files/{i}.part",
                 $"backends/archives/{i}.{ArchiveEntries.Extension(a.Path)}", 0, a.Size, a.Identity, null, null, "pending")).ToArray(),
             "pending", "transfer", DateTimeOffset.UtcNow, null);
         EnsureInventory();
-        var transfers = new ScopeTransfers(context, validateBackend: ValidateOfficial);
-        operation = transfers.Create(operation, explicitlyRequested ? "explicit" : "automatic", [BackendCatalog.ServerFile(selected.Platform)]);
+        if (unfinished is null) operation = transfers.Create(operation, explicitlyRequested ? "explicit" : "automatic", [BackendCatalog.ServerFile(selected.Platform)]);
         warning?.Invoke(Messages.BackendOperationD.Format(operation.Id));
         progress?.Invoke(operation);
         var pending = await transfers.RunAsync(operation.Id, transport, progress: progress, cancellation: cancellation);

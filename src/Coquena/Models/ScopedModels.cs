@@ -163,6 +163,24 @@ public sealed partial class ScopedModels(ScopeContext context)
             ["installation-id"] = prepared.InstallationId });
         store.Commit(snapshot.Revision, docs);
     }
+    // The download an earlier preparation left unfinished for this intention: its
+    // selection was already made, so it is neither asked for nor resolved again.
+    internal SelectedModel? Pending(ModelIntent intent)
+    {
+        if (intent.Request is not { } request || !Directory.Exists(context.PathFor("downloads"))) return null;
+        var found = Transfers.Downloads.List(intent.Kind).Where(o =>
+        {
+            if (o.ScopePublication is null || o.ModelSelection is not { } selection || o.State is "cancelled" or "completed" ||
+                o.Phase == "cancelling-publication") return false;
+            var named = ModelRequest.Parse(o.Name);
+            return selection.Repository == request.Repository && selection.RequestedRevision == intent.Revision &&
+                named.CompanionType == request.CompanionType && (request.Quantization is null ||
+                    request.Quantization.Equals(named.Quantization, StringComparison.OrdinalIgnoreCase)) &&
+                (intent.Files.Length == 0 || selection.Files.Select(f => f.Path).SequenceEqual(intent.Files));
+        }).ToArray();
+        // Several candidates mean the intention no longer says which one: ask again.
+        return found.Length == 1 ? new(found[0].Name, ModelRequest.Parse(found[0].Name).CompanionType, found[0].ModelSelection!) : null;
+    }
     public async Task<PreparedModel> AcquireAsync(SelectedModel selected, IDownloadTransport transport,
         bool explicitlyRequested = true, Action<OperationDocument>? progress = null, CancellationToken cancellation = default,
         bool replaceExternal = false, bool restoreMissing = false)
@@ -198,12 +216,15 @@ public sealed partial class ScopedModels(ScopeContext context)
                 return prepared;
             }
         }
-        // A pending selection reserves its canonical name; resume it through download.
-        if (Directory.Exists(context.PathFor("downloads")) && Transfers.Downloads.List().Any(o => o.Name.Equals(selected.Name, StringComparison.OrdinalIgnoreCase)))
+        // A pending selection reserves its canonical name: the same selection is resumed
+        // here, and a different one is rejected until that download ends or is cancelled.
+        var pending = Directory.Exists(context.PathFor("downloads"))
+            ? Transfers.Downloads.List().FirstOrDefault(o => o.Name.Equals(selected.Name, StringComparison.OrdinalIgnoreCase)) : null;
+        if (pending is not null && (pending.ScopePublication is null || pending.ModelSelection is null || !Same(pending.ModelSelection, selected.Selection)))
             Fail("model-reserved");
         var id = Guid.NewGuid();
         var name = resource?["logical-key"]!.GetValue<string>() ?? selected.Name;
-        var operation = Transfers.Create(new(1, id, selected.CompanionType is null ? "model" : "companion", name,
+        var operation = pending ?? Transfers.Create(new(1, id, selected.CompanionType is null ? "model" : "companion", name,
             selected.Selection, null, selected.Selection.Files.Select((f, i) => new TransferRecord(f.Path,
                 $"downloads/{id:D}/files/{i}.part", "models/" + f.Path, 0, f.Size, f.Identity, null, null, "pending")).ToArray(),
             "pending", "transfer", DateTimeOffset.UtcNow, null), explicitlyRequested ? "explicit" : "automatic",

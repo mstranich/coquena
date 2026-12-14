@@ -348,6 +348,8 @@ public sealed class DownloadManager(Home home, LocalStore? storage = null)
                 var length = Length(file);
                 if (length != file.ConfirmedBytes)
                     throw new DownloadException("checkpoint-inconsistent", Messages.TransferPartialDataAndCheckpointDifferNoBytes.ToString());
+                // Hashing what an earlier run left takes minutes on large files.
+                if (file.ConfirmedBytes > 0) progress?.Invoke(value with { Phase = "resume-check", Files = [file] });
                 if (file.State == "transferred")
                 {
                     if (value.ModelInstall is not null || store.IsScoped)

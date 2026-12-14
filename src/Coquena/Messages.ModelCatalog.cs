@@ -167,6 +167,7 @@ public static partial class Messages
     public static readonly Text ModelIncompleteOrConflictingSet = new("{0}: incomplete or conflicting set; not selectable.");
     public static readonly Text ModelInspectingGgufMetadata = new("Inspecting GGUF metadata (without installing weights): {0}");
     public static readonly Text ModelConflictingSharedHint = new("Conflicting shared hint: {0}");
+    public static readonly Text ModelResumingPendingDownload = new("Resuming the unfinished download of {0}.");
     public static readonly Text ModelRequestedQuantizationUnavailable = new("Requested quantization absent or not selectable according to exploration; {0}. {1}");
     public static readonly Text ModelSelectionFixesTracking = new("{0} Choosing fixes tracking and plan; does not modify weights or prove succession.");
     public static readonly Text ModelInstancesRequiringReconciliation = new("Instances requiring reconciliation: {0}");

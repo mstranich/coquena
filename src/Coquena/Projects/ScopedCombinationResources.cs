@@ -90,6 +90,11 @@ public sealed class ScopedCombinationResources(ScopeContext context, HardwareCon
                         new JsonObject { ["origin"] = "external" });
                 }
             }
+            if (selected is null && models.Pending(modelIntent) is { } unfinished)
+            {
+                interaction.Show(Messages.ModelResumingPendingDownload.Format(unfinished.Name));
+                selected = unfinished;
+            }
             selected ??= await models.SelectAsync(modelIntent, source, interaction, inspector, cancellation)
                 ?? throw new OperationCanceledException(cancellation);
             model = await models.AcquireAsync(selected, transport, false, progress: downloadProgress,

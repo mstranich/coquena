@@ -87,10 +87,13 @@ public sealed class ScopeTransfers
     {
         if (operation.Phase == "resource-validation" && operation.State == "verifying")
             Report(operation, Messages.TransferCompleteNeedsVerification.ToString());
-        if (operation.State != "downloading") return;
+        if (operation.Phase == "resume-check")
+            Report(operation, Messages.TransferCheckingDownloaded.Format(operation.Files[0].SourcePath,
+                ByteSize.Format(operation.Files[0].ConfirmedBytes)));
+        else if (operation.State != "downloading") return;
 
         var file = operation.Files.FirstOrDefault(file => file.State == "downloading");
-        if (file is null) return;
+        if (file is null || operation.Phase == "resume-check") return;
         var transferred = ByteSize.Format(file.ConfirmedBytes);
         var amount = file.ExpectedSize is long size ? Messages.TransferProgressOf.Format(transferred, ByteSize.Format(size)) : transferred;
         Report(operation, Messages.TransferDownloading.Format(file.SourcePath, amount));

@@ -33,6 +33,7 @@ public static partial class Messages
     public static readonly Text TransferRetriesExhausted = new("Retries exhausted.");
     public static readonly Text TransferCompleteNeedsVerification = new("Download complete. Resource still needs verification and installation.");
     public static readonly Text TransferProgressOf = new("{0} of {1}");
+    public static readonly Text TransferCheckingDownloaded = new("Checking what was already downloaded of {0} \u00B7 {1}");
     public static readonly Text TransferDownloading = new("Downloading {0} \u00B7 {1}");
     public static readonly Text TransferPreparationPathNotAuthorized = new("Preparation path not authorized.");
     public static readonly Text TransferScopePreparationUnconfirmed = new("Scope preparation unconfirmed; evidence preserved.");

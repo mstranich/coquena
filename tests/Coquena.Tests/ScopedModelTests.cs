@@ -240,6 +240,47 @@ internal static class ScopedModelTests
         var calls = transport.Calls;
         Check(shards.Query()[0]!["operations"]![0]!["id"]!.GetValue<string>() == pending.Id.ToString("D") && transport.Calls == calls,
             "query exposes known pending progress without transfer");
+
+        // An interrupted preparation is resumed by the next one: same operation, no new choice.
+        var resumedRoot = Path.Combine(root, "resumed"); Directory.CreateDirectory(resumedRoot);
+        var resumed = new ScopedModels(ScopeContext.Project(Path.Combine(resumedRoot, "coquena.yaml")));
+        using var interrupt = new CancellationTokenSource();
+        try { await resumed.AcquireAsync(Selection(bytes), new Interrupted(interrupt), cancellation: interrupt.Token); throw new Exception("expected pause"); }
+        catch (DownloadException e) { Check(e.Code == "transfer-paused", "interruption leaves the download paused"); }
+        var intent = new ModelIntent("principal", "model", ModelRequest.Parse("fixture/repository:Q4_0"), "main", []);
+        var kept = resumed.Pending(intent);
+        Check(kept is not null && kept.Name == Selection(bytes).Name &&
+            resumed.Pending(intent with { Request = ModelRequest.Parse("fixture/repository:Q8_0") }) is null &&
+            resumed.Pending(intent with { Revision = "other" }) is null, "only the unfinished selection of the same intention is resumed");
+        var completed = await resumed.AcquireAsync(kept!, new Transport(bytes));
+        Check(File.Exists(completed.EntryPath) && resumed.Pending(intent) is null && resumed.List().Count == 1 &&
+            resumed.List()[0]!["operations"] is null, "resumed download publishes without a second operation");
+
+        // The same through a recipe preparation, as `up` runs it: nothing is queried or asked.
+        var upRoot = Path.Combine(root, "resumed-up"); Directory.CreateDirectory(upRoot);
+        var upYaml = Path.Combine(upRoot, "coquena.yaml");
+        File.WriteAllText(upYaml, "presets:\n  chat:\n    args:\n      model: fixture/repository:Q4_0\n");
+        var upContext = ScopeContext.Project(upYaml);
+        using var again = new CancellationTokenSource();
+        try { await new ScopedModels(upContext).AcquireAsync(Selection(bytes), new Interrupted(again), cancellation: again.Token); }
+        catch (DownloadException) { }
+        using var offline = new HttpClient(new Offline());
+        var menu = new Menu(); var upTransport = new Transport(bytes);
+        var combination = await new CombinationPreparation(upContext).PrepareAsync(new RecipeSelection(upRoot, [upYaml]),
+            new ScopedCombinationResources(upContext, new("win-x64", "fixture", null, [], null, [], new("unknown", ""), new("unknown", "")), new HuggingFaceStore(offline), upTransport, menu),
+            presetsOnly: true);
+        Check(combination.Resources.Count == 1 && File.Exists(combination.Resources[0].EntryPath) && upTransport.Calls == 1 &&
+            menu.Choices == 0, "preparing the recipe again resumes the unfinished download without asking");
+    }
+    private sealed class Offline : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            => throw new HttpRequestException("no query expected");
+    }
+    private sealed class Interrupted(CancellationTokenSource stop) : IDownloadTransport
+    {
+        public Task<HttpResponseMessage> OpenAsync(OperationDocument operation, int file, long offset, CancellationToken cancellation)
+        { stop.Cancel(); throw new OperationCanceledException(stop.Token); }
     }
     private sealed class Parts(byte[][] parts) : IDownloadTransport
     {
