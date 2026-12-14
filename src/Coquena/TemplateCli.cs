@@ -113,7 +113,7 @@ public static class TemplateCli
         }
     }
 
-    private static void CheckRemovalDefinitions(ScopeContext context, RecipeSelection? selected, ScopedTemplates templates, JsonObject resource, TextWriter error)
+    internal static void CheckRemovalDefinitions(ScopeContext context, RecipeSelection? selected, ScopedTemplates templates, JsonObject resource, TextWriter error)
     {
         var store = new ScopeStore(context);
         var selections = new List<RecipeSelection>();
@@ -159,36 +159,11 @@ public static class TemplateCli
     private static int Extract(ScopeContext context, string model, string target, bool yes, bool json, TextWriter output, TextWriter error,
         TextReader input, bool interactive, HuggingFaceStore? source, RemoteGgufInspector? inspector)
     {
-        string? template;
-        string? path = File.Exists(model) ? Path.GetFullPath(model) : null;
-        // A value written as a path never becomes a remote selector.
-        if (path is null && (TemplateSource.IsExplicitLocal(model) || model.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase)))
-        { error.WriteLine(Messages.Error("gguf-not-found", Messages.TemplateGgufNotFound.Format(model))); return 1; }
-        if (path is null)
-        {
-            try { path = new ScopedModels(context).ResolveReference(new("model", model, model.Contains(':'))); }
-            catch (ModelSourceException e) when (e.Code is "unknown-resource" or "unknown-installation" or "model-unavailable" or "model-integrity-invalid") { }
-        }
-        if (path is not null)
-        {
-            using var stream = File.OpenRead(path);
-            template = GgufInspection.ReadChatTemplateAsync(stream, int.MaxValue).GetAwaiter().GetResult();
-        }
-        else
-        {
-            var request = ModelRequest.Parse(model);
-            using var client = source is null ? HuggingFaceStore.CreateClient() : null;
-            using var ownInspector = inspector is null ? new RemoteGgufInspector() : null;
-            var remote = inspector ?? ownInspector!;
-            var selected = new ModelSelectionMenu(source ?? new(client!), remote)
-                .SelectAsync(request, new Interaction(output, input, interactive)).GetAwaiter().GetResult();
-            if (selected is null) { output.WriteLine(Messages.ModelSelectionCancelled); return 1; }
-            var first = selected.Selection.Files.OrderBy(f => f.Path, StringComparer.Ordinal).First();
-            var file = new RepositoryFile(first.Path, first.Size ?? 0, first.Identity is { Domain: "git-blob" } blob ? blob.Value : new string('0', 40),
-                first.Identity is { Algorithm: "sha256", Domain: "file-bytes" } lfs ? lfs.Value : null, first.Identity is { Algorithm: "xet" } xet ? xet.Value : null);
-            var revision = new RepositoryRevision(selected.Selection.Repository, selected.Selection.RequestedRevision, selected.Selection.Commit);
-            template = remote.ChatTemplateAsync(revision, file, CancellationToken.None).GetAwaiter().GetResult();
-        }
+        using var client = source is null ? HuggingFaceStore.CreateClient() : null;
+        using var ownInspector = inspector is null ? new RemoteGgufInspector() : null;
+        var (template, cancelled) = ReadEmbedded(context, model, new Interaction(output, input, interactive),
+            source ?? new(client!), inspector ?? ownInspector!);
+        if (cancelled) { output.WriteLine(Messages.ModelSelectionCancelled); return 1; }
         if (template is null) { error.WriteLine(Messages.Error("template-not-embedded", Messages.TemplateNotEmbedded)); return 1; }
         var destination = Path.GetFullPath(target);
         if (File.Exists(destination) && !yes)
@@ -197,10 +172,40 @@ public static class TemplateCli
             output.Write(Messages.TemplateReplaceQuestion.Format(target) + " ");
             if (!Messages.IsYes(input.ReadLine())) { output.WriteLine(Messages.TemplateReplaceCancelled); return 1; }
         }
-        File.WriteAllText(destination, template, new System.Text.UTF8Encoding(false));
+        WriteExtracted(destination, template);
         if (json) output.WriteLine(new JsonObject { ["path"] = destination, ["bytes"] = new FileInfo(destination).Length }.ToJsonString());
         else output.WriteLine(Messages.TemplateExtracted.Format(destination));
         return 0;
+    }
+
+    internal static void WriteExtracted(string destination, string template) =>
+        File.WriteAllText(destination, template, new System.Text.UTF8Encoding(false));
+
+    // The embedded template of a GGUF path or a model selector, shared with the TUI.
+    internal static (string? Template, bool Cancelled) ReadEmbedded(ScopeContext context, string model,
+        IModelSelectionInteraction interaction, HuggingFaceStore source, RemoteGgufInspector inspector)
+    {
+        string? path = File.Exists(model) ? Path.GetFullPath(model) : null;
+        // A value written as a path never becomes a remote selector.
+        if (path is null && (TemplateSource.IsExplicitLocal(model) || model.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase)))
+            throw new TemplateSourceException("gguf-not-found", Messages.TemplateGgufNotFound.Format(model));
+        if (path is null)
+        {
+            try { path = new ScopedModels(context).ResolveReference(new("model", model, model.Contains(':'))); }
+            catch (ModelSourceException e) when (e.Code is "unknown-resource" or "unknown-installation" or "model-unavailable" or "model-integrity-invalid") { }
+        }
+        if (path is not null)
+        {
+            using var stream = File.OpenRead(path);
+            return (GgufInspection.ReadChatTemplateAsync(stream, int.MaxValue).GetAwaiter().GetResult(), false);
+        }
+        var selected = new ModelSelectionMenu(source, inspector).SelectAsync(ModelRequest.Parse(model), interaction).GetAwaiter().GetResult();
+        if (selected is null) return (null, true);
+        var first = selected.Selection.Files.OrderBy(f => f.Path, StringComparer.Ordinal).First();
+        var file = new RepositoryFile(first.Path, first.Size ?? 0, first.Identity is { Domain: "git-blob" } blob ? blob.Value : new string('0', 40),
+            first.Identity is { Algorithm: "sha256", Domain: "file-bytes" } lfs ? lfs.Value : null, first.Identity is { Algorithm: "xet" } xet ? xet.Value : null);
+        var revision = new RepositoryRevision(selected.Selection.Repository, selected.Selection.RequestedRevision, selected.Selection.Commit);
+        return (inspector.ChatTemplateAsync(revision, file, CancellationToken.None).GetAwaiter().GetResult(), false);
     }
 
     // The model selector interaction of a download, reading answers from the command input.

@@ -26,9 +26,9 @@ internal static class DefinitionsPresentation
 
     public static string[] Views(Scope scope) => !scope.Accessible ? []
         // Presets come after the entities they join: what is used first, then the presets that relate it.
-        : scope.Global ? ["backends", "services", "models", "parameters", "presets", "updates", "maintenance"]
+        : scope.Global ? ["backends", "services", "models", "templates", "parameters", "presets", "updates", "maintenance"]
         : !scope.HasRecipe ? ["recipe", "maintenance"]
-        : ["recipes", "backends", "service", "models", "parameters", "presets", "updates", "maintenance"];
+        : ["recipes", "backends", "service", "models", "templates", "parameters", "presets", "updates", "maintenance"];
 
     // Scope headers and, under the focused scope only, its views.
     public static IReadOnlyList<Node> Tree(IReadOnlyList<Scope> scopes, int focused)

@@ -1,0 +1,36 @@
+@startsalt
+{
+  {/ ● En vivo | <b>Definiciones | . | ⇣ 1 · 68% | ▲ 2 | ≡ }
+  {
+    {
+    {T
+      + Global
+      ++ Backends
+      ++ Servicios
+      ++ Modelos
+      ++ <b>Plantillas
+      ++ Parámetros
+      ++ Presets
+      ++ Actualizaciones
+      ++ Mantenimiento
+      + código · aquí
+      + notas
+      + agentes
+      + pruebas
+      + ✗ cli-project
+    }
+    } | {+
+      <b>Agregar plantilla de chat
+      { plantilla | "$TestRoot\plantillas\mia.jinja" | [...] }
+      { nombre | "mia            " }
+      ▲ «mia» ya existe y apunta a otro archivo.
+      [] Reemplazar el archivo asociado
+      Se registra como externa en el inventario de Global:
+      Coquena no la copia ni la actualiza.
+      { [Cancelar] | [Agregar] }
+    }
+  }
+  { CPU ▂▃▅▆▅ 42% | RAM ▅▅▆▆ 18,2/32G }
+  { GPU0 ▅▆▇▇ 91% 20,1/24G +0,4G | GPU1 ▂▃▂▁ 12% 0,1/0,5G +1,1G }
+}
+@endsalt

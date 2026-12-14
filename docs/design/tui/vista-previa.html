@@ -56,10 +56,10 @@ const BOTF=()=>null;
 const HW1="{bar| CPU }{gen|▂▃▅▆▅▃▄▅▆▅▄▃▅▆▅▄}{bar| 42%        RAM }{gen|▅▅▆▆▆▆▆▅▆▆▆▆▆▆▆▆}{bar| 18,2/32G}";
 const HW2="{bar| GPU0 }{warn|▅▆▇▇▇}{bar| 91% }{warn|20,1/24G}{bar| +0,4G   GPU1 }{pr|▂▃▂▁▂}{bar| 12% 0,1/0,5G +1,1G}";
 // Árbol de Definiciones compartido: cada ámbito ofrece las mismas vistas.
-const GSET=["Servicios","Modelos","Backends","Modelos inventario","Parámetros","Presets globales","Actualizaciones globales","Mantenimiento global"];
+const GSET=["Servicios","Modelos","Backends","Modelos inventario","Plantillas","Parámetros","Presets globales","Actualizaciones globales","Mantenimiento global"];
 const TREE=(sel,sc)=>{sc=sc||(GSET.includes(sel)?"G":"L");
- const g=sc==="G"?[" {mut|▾ Global}","  Backends","  Servicios","  Modelos","  Parámetros","  Presets","  Actualizaciones","  Mantenimiento"]:[" {mut|▸ Global}"];
- const l=sc==="L"?[" {mut|▾ código} {mut|· aquí}","  Recetas","  Backends","  Servicio","  Modelos","  Parámetros","  Presets","  Actualizaciones 2↑","  Mantenimiento"]:[" {mut|▸ código} {mut|· aquí}"];
+ const g=sc==="G"?[" {mut|▾ Global}","  Backends","  Servicios","  Modelos","  Plantillas","  Parámetros","  Presets","  Actualizaciones","  Mantenimiento"]:[" {mut|▸ Global}"];
+ const l=sc==="L"?[" {mut|▾ código} {mut|· aquí}","  Recetas","  Backends","  Servicio","  Modelos","  Plantillas","  Parámetros","  Presets","  Actualizaciones 2↑","  Mantenimiento"]:[" {mut|▸ código} {mut|· aquí}"];
  const t=[...g,...l," {mut|▸ notas}"," {mut|▸ agentes}"," {mut|▸ pruebas}"," {mut|✗ cli-project}"];
  const key=sel.replace(" globales","").replace(" global","").replace(" inventario","");
  return t.map(x=>x.trim()===key?"{focb|"+fill(x.replace(/\{\w+\|([^}]*)\}/g,"$1"),23)+"}":(x.includes("{")?x:x.replace(/^(\s*)(.+)$/,"$1{nav|$2}")));};
@@ -540,6 +540,100 @@ TOPF("",24,"Modelos de Global{pad}{btn| + Agregar local… }"),
 " {btn| Quitar protección } {btn| Verificar } {btn| Eliminar }"][i]??"")),
 HW1,HW2
 ]],
+["TP · Definiciones › Global › Plantillas — plantillas de chat gestionadas (template list/add/extract/remove, verify)",[
+TABS(false),
+TOPF("",24,"Plantillas de chat{pad}{btn| Extraer… } {btn| Descargar… } {btnf| Agregar… }"),
+...[...Array(18)].map((_,i)=>ROW(T("Plantillas",i,"G"),24,[
+" {mut|  PLANTILLA       ORIGEN       ESTADO       USO}",
+"{focb|  qwen4-sharp     HF · main    ● al día     2 }",
+"  desde-url       URL          {warn|▲ cambió}     1",
+"  propia          {mut|externa}      {ok|✓}            —",
+"",
+" {hi|qwen4-sharp}  {mut|gestionada}",
+" peculiar-ragdoll/Qwen-Sharp-Chat-Templates",
+" {mut|plantilla}   chat_template_oneline.txt",
+" {mut|sigue}      main {mut|· commit} 9c1e4f2",
+" {mut|sha256}      ab12f09c…  {mut|· 3,1 KB}",
+" {mut|usada por}   código/qwen4-q4, notas/tagger",
+"",
+" {btn| Detalle… } {btn| Verificar } {btn| Eliminar }",
+"",
+" {mut|Quitar exige que ningún preset la use.}"][i]??"")),
+HW1,HW2
+]],
+["TL · Definiciones › código › Plantillas de chat — alias de templates: de la combinación elegida y presets que los usan",[
+TABS(false),
+TOPF("",24,"Plantillas de chat{pad}{btn| coquena.yaml + gpu ▾ }"),
+...[...Array(18)].map((_,i)=>ROW(T("Plantillas",i,"L"),24,[
+" {mut|  ALIAS           ORIGEN       ESTADO     CAPA}",
+"{focb|  qwen4-sharp     HF · main    ● al día   ¹ }",
+"  propia          local        {ok|✓}          ²",
+"  desde-url       URL          {warn|▲ cambió}   ¹",
+"",
+" {hi|qwen4-sharp}",
+" peculiar-ragdoll/Qwen-Sharp-Chat-Templates",
+" {mut|plantilla}  chat_template_oneline.txt",
+" {mut|sigue}      main {mut|· commit} 9c1e4f2",
+" {mut|usada por}  preset {nav|qwen4-q4}  {mut|chat-template-file}",
+"",
+" {btn| Detalle… } {btn| Verificar }"][i]??"")),
+HW1,HW2
+]],
+["TA · Modal Agregar plantilla de chat — template add (sólo inventario; no modifica YAML)",[
+TABS(false),
+TOPF("",24,"Plantillas de chat  {mut|3}"),
+...[...Array(18)].map((_,i)=>[["z1",23,T("Plantillas",i,"G")],["z0",3,""],["dlg",51,[
+" {hi|Agregar plantilla de chat}",
+"",
+" {mut|plantilla} {focb| $TestRoot\\plantillas\\mia.jinja }{btn| … }",
+" {mut|nombre}    {focb| mia                  }",
+"",
+" {warn|▲ «mia» ya existe y apunta a otro archivo.}",
+" ☐ Reemplazar el archivo asociado",
+"",
+" {mut|Se registra como externa en el inventario de}",
+" {mut|Global: Coquena no la copia ni la actualiza.}",
+"",
+"{pad}{btn| Cancelar } {btnf| Agregar }"][i]??""],["z0",3,""]]),
+HW1,HW2
+]],
+["TD · Modal Descargar plantilla de chat — template download (origen remoto, sólo inventario)",[
+TABS(false),
+TOPF("",24,"Plantillas de chat  {mut|3}"),
+...[...Array(18)].map((_,i)=>[["z1",23,T("Plantillas",i,"G")],["z0",3,""],["dlg",51,[
+" {hi|Descargar plantilla de chat}",
+"",
+" {mut|origen}    (•) Hugging Face  ( ) URL",
+" {mut|repo}      {focb| peculiar-ragdoll/Qwen-Sharp-Chat-Tem… }",
+" {mut|plantilla} {focb| chat_template_oneline.txt }",
+" {mut|rev}       {focb| main                  }",
+"",
+" {mut|Sin plantilla: chat_template.jinja.}",
+" {mut|Sin rev: main, luego master; se fija el commit.}",
+" {mut|Una URL no admite plantilla ni rev.}",
+"",
+"{pad}{btn| Cancelar } {btnf| Descargar }"][i]??""],["z0",3,""]]),
+HW1,HW2
+]],
+["TE · Modal Extraer plantilla embebida — template extract",[
+TABS(false),
+TOPF("",24,"Plantillas de chat  {mut|3}"),
+...[...Array(18)].map((_,i)=>[["z1",23,T("Plantillas",i,"G")],["z0",3,""],["dlg",51,[
+" {hi|Extraer plantilla del GGUF}",
+"",
+" {mut|modelo}   {focb| gemma-4-12B-it-qat Q4_0  ▾ }",
+"          {mut|o ruta GGUF}  {btn| … }",
+" {mut|destino}  {focb| ejemplo.jinja            }{btn| … }",
+"",
+" {warn|▲ «ejemplo.jinja» existe. ¿Reemplazar?}",
+"",
+" {mut|Lee sólo la cabecera; no descarga pesos.}",
+" {mut|El archivo queda fuera de la gestión: para}",
+" {mut|gestionarlo, agrégalo después.}",
+"",
+"{pad}{btn| Cancelar } {btnf| Extraer }"][i]??""],["z0",3,""]]),
+HW1,HW2
+]],
 ["S · Modal Agregar modelo local — model add",[
 TABS(false),
 TOPF("",24,"Modelos de Global"),
@@ -694,14 +788,14 @@ const LINKS={"● En vivo":"A","Definiciones":"B","≡":"E","coquena.yaml + gpu 
 "Coquena":"E","TUI":"F","Sistema":"G","Editar YAML":"H","Cerrar":"B","Ver en vivo":"A","Histórico":"I",
 "Volver":"A","+ Backend":"K","Importar":"L","Cancelar":"B","Agregar":"B","Inicializar":"B","Actualizar":"B",
 "Servicios":"M","Backends":"O","inventario":"W","Hugging Face":"C","+ Agregar local…":"S","Recetas":"B","Presets":"P","Parámetros":"Q","Mantenimiento":"R","Actualizaciones":"U","Actualizaciones 2↑":"U","Editar":"H","+ Nueva combinación…":"V","Aceptar":"B","+ Archivo nuevo…":"H","Clonar…":"H","gemma-4-12B-it-qat Q4_0":"W","▲ Up":"X","Publicar igual":"B","▲ 2":"Z","⇣ 1 · 68%":"N","Ver log":"I","Marcar leídas":"Z","Guardar":"Y","Sí":"H","No":"H","Servicio":"M2",
-"+ Agregar":"M","Reanudar":"N","Ver descargas":"N","Chat":"CH","Herramientas":"CH","Nueva sesión":"CH","Enviar":"CH","Ir a la definición":"P"};
+"+ Agregar":"M","Reanudar":"N","Ver descargas":"N","Chat":"CH","Herramientas":"CH","Nueva sesión":"CH","Enviar":"CH","Ir a la definición":"P","Plantillas":"TP","Agregar…":"TA","Descargar…":"TD","Extraer…":"TE","Detalle…":"TP","Verificar":"R"};
 const terms=[...document.querySelectorAll(".term")],heads=[...document.querySelectorAll("#screens h2")];
 const ids=heads.map(h=>h.textContent.trim().split(" ")[0]);
 terms.forEach((t,i)=>{t.id="s"+ids[i];heads[i].id="h"+ids[i];
   // En pantallas de un proyecto, Parámetros lleva a la vista local (Q2) y no a la de Global (Q).
   const local=t.textContent.includes("▾ código");
   t.querySelectorAll("span").forEach(sp=>{const k=sp.textContent.trim();
-    const to=({Y:{Cancelar:"H",Sí:"P",No:"H"},X:{Cancelar:"B"},S:{Cancelar:"W",Agregar:"W"},M:{"+ Agregar":"T"},T:{Cancelar:"M",Agregar:"M","Ir a backends":"O"},O:{"+ Backend":"K"},V:{Cancelar:"B"},N:{Cancelar:"N",Reintentar:"N"},Z:{Reintentar:"N"}}[ids[i]]||{})[k]||(local&&k==="Parámetros"?"Q2":LINKS[k]);
+    const to=({Y:{Cancelar:"H",Sí:"P",No:"H"},X:{Cancelar:"B"},S:{Cancelar:"W",Agregar:"W"},M:{"+ Agregar":"T"},T:{Cancelar:"M",Agregar:"M","Ir a backends":"O"},O:{"+ Backend":"K"},V:{Cancelar:"B"},N:{Cancelar:"N",Reintentar:"N"},TA:{Cancelar:"TP",Agregar:"TP"},TD:{Cancelar:"TP",Descargar:"TP"},TE:{Cancelar:"TP",Extraer:"TP"},Z:{Reintentar:"N"}}[ids[i]]||{})[k]||(local&&k==="Parámetros"?"Q2":local&&k==="Plantillas"?"TL":LINKS[k]);
     if(to&&!sp.querySelector("span")){sp.classList.add("lnk");sp.title="→ "+to;sp.onclick=()=>go(to);}});
   const pre=t.querySelector("pre");const rows=pre.innerHTML.split("\n");
   rows.slice(-2).forEach(()=>{});});

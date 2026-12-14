@@ -416,10 +416,12 @@ features:
 
   - id: chat-templates
     intent: Declarar, registrar, descargar, actualizar y retirar plantillas de chat, resolverlas en chat-template-file y extraer la embebida de un GGUF.
-    keywords: [template, chat-template-file, jinja, templates, template://, extract, rev, file, url]
+    keywords: [template, tui, Plantillas, chat-template-file, jinja, templates, template://, extract, rev, file, url]
     entrypoints:
       - src/Coquena/TemplateCli.cs
       - src/Coquena/Templates/ScopedTemplates.cs
+      - src/Coquena/DashboardTemplates.cs
+      - src/Coquena/DashboardCli.cs
     implementation:
       - src/Coquena/Templates/TemplateSource.cs
       - src/Coquena/Recipes/RecipeShape.cs
@@ -437,6 +439,7 @@ features:
       - src/Coquena/RecipeEditCli.cs
     tests:
       - tests/Coquena.Tests/TemplateTests.cs
+      - tests/Coquena.Tests/TemplateDashboardTests.cs
       - tests/Coquena.Tests/RecipeUpgradeTests.cs
       - tests/Coquena.Tests/PresetPublicationTests.cs
     references:

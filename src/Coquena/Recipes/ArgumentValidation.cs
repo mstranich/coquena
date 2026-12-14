@@ -122,6 +122,9 @@ public static class ArgumentValidation
             // paths are always local; other values are local when the file exists.
             if (argument == TemplateArgument)
             {
+                // "templates" is the recipe section; the reference prefix is singular.
+                if (text.StartsWith("templates://", StringComparison.OrdinalIgnoreCase))
+                    throw value.Error("invalid-template-source", "validation", Messages.TemplatePluralPrefix.Format(text["templates://".Length..]));
                 var local = Coquena.Templates.TemplateSource.IsExplicitLocal(text) || File.Exists(recipe.Selection.ResolvePath(text));
                 if (local)
                 {

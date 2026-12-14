@@ -21,6 +21,7 @@ public static partial class Messages
     public static readonly Text TemplateInUse = new("A preset or a protected service configuration uses the chat template.");
     public static readonly Text TemplateLocalFileNotFound = new("The chat template file does not exist.");
     public static readonly Text TemplateNeitherFileNorOrigin = new("The value is neither an existing file nor a valid template origin (publisher/repository[?file=…&rev=…] or an HTTP(S) URL).");
+    public static readonly Text TemplatePluralPrefix = new("Did you mean template://{0}? The section is templates:, the reference prefix is template://.");
     public static readonly Text MaintenanceTemplates = new("Chat templates");
     public static readonly Text TemplateUsage = new("template list | show <name> | add <path> --name <name> [--yes] | download <owner/repository[?file=…&rev=…]|URL> | remove <name> | extract <model|GGUF path> <file> [--yes]; options: --global, --json, -f, --base, --env-file.");
     public static readonly Text TemplateNoneRegistered = new("No chat templates are registered in this scope.");

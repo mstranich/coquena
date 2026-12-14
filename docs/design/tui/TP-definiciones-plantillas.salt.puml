@@ -1,0 +1,43 @@
+@startsalt
+{
+  {/ ● En vivo | <b>Definiciones | . | ⇣ 1 · 68% | ▲ 2 | ≡ }
+  {
+    {
+    {T
+      + Global
+      ++ Backends
+      ++ Servicios
+      ++ Modelos
+      ++ <b>Plantillas
+      ++ Parámetros
+      ++ Presets
+      ++ Actualizaciones
+      ++ Mantenimiento
+      + código · aquí
+      + notas
+      + agentes
+      + pruebas
+      + ✗ cli-project
+    }
+    } | {
+      { <b>Plantillas de chat | [Extraer…] | [Descargar…] | [Agregar…] }
+      {#
+        Plantilla | Origen | Estado | Uso
+        <b>qwen4-sharp | HF · main | ● al día | 2
+        desde-url | URL | ▲ cambió | 1
+        propia | externa | ✓ | —
+      }
+      <b>qwen4-sharp · gestionada
+      peculiar-ragdoll/Qwen-Sharp-Chat-Templates
+      plantilla chat_template_oneline.txt
+      sigue main · commit 9c1e4f2
+      sha256 ab12f09c… · 3,1 KB
+      usada por código/qwen4-q4, notas/tagger
+      { [Detalle…] | [Verificar] | [Eliminar] }
+      Quitar exige que ningún preset la use.
+    }
+  }
+  { CPU ▂▃▅▆▅ 42% | RAM ▅▅▆▆ 18,2/32G }
+  { GPU0 ▅▆▇▇ 91% 20,1/24G +0,4G | GPU1 ▂▃▂▁ 12% 0,1/0,5G +1,1G }
+}
+@endsalt

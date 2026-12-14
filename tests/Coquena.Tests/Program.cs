@@ -97,6 +97,7 @@ if (args is ["--dashboard-tests"])
         Suite("SettingsPresentationTests.RunStore", () => Coquena.Tests.SettingsPresentationTests.RunStore(Check));
         await SuiteAsync("ManagementTests.Run", () => Coquena.Tests.ManagementTests.Run(Check));
         await SuiteAsync("ResourceDashboardTests.Run", () => Coquena.Tests.ResourceDashboardTests.Run(Check));
+        Suite("TemplateDashboardTests.Run", () => Coquena.Tests.TemplateDashboardTests.Run(Check));
         Suite("RecipeWriterTests.Run", () => Coquena.Tests.RecipeWriterTests.Run(Check));
         await SuiteAsync("RecipeEditorTests.Run", () => Coquena.Tests.RecipeEditorTests.Run(Check));
         await SuiteAsync("AuthoringDashboardTests.Run", () => Coquena.Tests.AuthoringDashboardTests.Run(Check));

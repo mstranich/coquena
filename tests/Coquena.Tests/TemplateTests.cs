@@ -105,6 +105,7 @@ internal static class TemplateTests
         Check(remote.Arguments["chat-template-file"].Reference == new ArgumentReference("template", "owner/repo", true, false), "a missing file with origin form is remote");
         Bad(() => ArgumentValidation.Validate(Recipe(folder, "presets:\n  p:\n    args:\n      chat-template-file: ./missing.jinja\n")), "template-file-not-found");
         Bad(() => ArgumentValidation.Validate(Recipe(folder, "presets:\n  p:\n    args:\n      chat-template-file: missing.jinja\n")), "invalid-template-source");
+        Bad(() => ArgumentValidation.Validate(Recipe(folder, "presets:\n  p:\n    args:\n      chat-template-file: templates://mine\n")), "invalid-template-source");
         var literal = ArgumentValidation.Validate(Recipe(folder, "presets:\n  p:\n    args:\n      chat-template-file: {literal: owner/repo}\n")).Single();
         Check(literal.Arguments["chat-template-file"].Reference is null, "literal wrapper keeps text");
         var other = ArgumentValidation.Validate(Recipe(folder, "presets:\n  p:\n    args:\n      alias: owner/repo\n")).Single();

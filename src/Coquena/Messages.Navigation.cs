@@ -6,7 +6,7 @@ public static partial class Messages
     {
         "recipe" => NavigationRecipe, "recipes" => NavigationRecipes,
         "backends" => NavigationBackends, "service" => NavigationService,
-        "services" => NavigationServices, "models" => NavigationModels,
+        "services" => NavigationServices, "models" => NavigationModels, "templates" => NavigationTemplates,
         "parameters" => NavigationParameters, "presets" => NavigationPresets,
         "updates" => NavigationUpdates, "maintenance" => NavigationMaintenance,
         _ => code

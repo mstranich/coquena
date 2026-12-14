@@ -17,6 +17,11 @@ están en [interfaces visuales](../interfaces-visuales.md) y
 | P | Definiciones › Presets: presets de la combinación elegida y capa de cada valor (P2: desplegable de combinación abierto) | nodo Presets |
 | W | Definiciones › Modelos (inventario) | nodo Modelos, modelo de un preset |
 | C | Definiciones › Modelos (búsqueda en Hugging Face) | selector Hugging Face en Modelos |
+| TP | Definiciones › Plantillas de chat (Global): inventario, origen, estado, uso y acciones (`template`) | nodo Plantillas (global) |
+| TL | Definiciones › Plantillas de chat de un proyecto: alias de `templates:` de la combinación elegida, capa y presets que los usan | nodo Plantillas (local) |
+| TA | Modal Agregar plantilla de chat (`template add`: archivo local externo, reemplazo confirmado; sólo inventario) | Agregar… en Plantillas de chat |
+| TD | Modal Descargar plantilla de chat (`template download`: Hugging Face o URL; sólo inventario) | Descargar… en Plantillas de chat |
+| TE | Modal Extraer plantilla embebida (`template extract`) | Extraer… en Plantillas de chat |
 | S | Modal Agregar modelo local (`model add`) | + Agregar local… |
 | O | Definiciones › Backends | nodo Backends |
 | D | Hardware | barra inferior |

@@ -85,6 +85,7 @@ internal static partial class DashboardCli
                     "presets" => Presets(place, targets, snapshots),
                     "services" or "service" => Services(place, targets, snapshots),
                     "models" => View.Models(scope.Name, Models(context)),
+                    "templates" => new View.Page(Messages.ChatTemplatesTitle, []),
                     "backends" => View.Backends(scope.Name, Backends(context)),
                     "parameters" => View.Parameters(scope.Name, new ParameterManager(home).List()
                         .Select(item => new View.Parameter(item.Name, item.Type, item.Application, item.Default)).ToArray(), rows),

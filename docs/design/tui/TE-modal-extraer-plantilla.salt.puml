@@ -1,0 +1,37 @@
+@startsalt
+{
+  {/ ● En vivo | <b>Definiciones | . | ⇣ 1 · 68% | ▲ 2 | ≡ }
+  {
+    {
+    {T
+      + Global
+      ++ Backends
+      ++ Servicios
+      ++ Modelos
+      ++ <b>Plantillas
+      ++ Parámetros
+      ++ Presets
+      ++ Actualizaciones
+      ++ Mantenimiento
+      + código · aquí
+      + notas
+      + agentes
+      + pruebas
+      + ✗ cli-project
+    }
+    } | {+
+      <b>Extraer plantilla del GGUF
+      { modelo | ^gemma-4-12B-it-qat Q4_0^ }
+      { o ruta GGUF | [...] }
+      { destino | "ejemplo.jinja" | [...] }
+      ▲ «ejemplo.jinja» existe. ¿Reemplazar?
+      Lee sólo la cabecera; no descarga pesos.
+      El archivo queda fuera de la gestión:
+      para gestionarlo, agrégalo después.
+      { [Cancelar] | [Extraer] }
+    }
+  }
+  { CPU ▂▃▅▆▅ 42% | RAM ▅▅▆▆ 18,2/32G }
+  { GPU0 ▅▆▇▇ 91% 20,1/24G +0,4G | GPU1 ▂▃▂▁ 12% 0,1/0,5G +1,1G }
+}
+@endsalt

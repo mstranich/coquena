@@ -1,0 +1,37 @@
+@startsalt
+{
+  {/ ● En vivo | <b>Definiciones | . | ⇣ 1 · 68% | ▲ 2 | ≡ }
+  {
+    {
+    {T
+      + Global
+      ++ Backends
+      ++ Servicios
+      ++ Modelos
+      ++ <b>Plantillas
+      ++ Parámetros
+      ++ Presets
+      ++ Actualizaciones
+      ++ Mantenimiento
+      + código · aquí
+      + notas
+      + agentes
+      + pruebas
+      + ✗ cli-project
+    }
+    } | {+
+      <b>Descargar plantilla de chat
+      { origen | (X) Hugging Face | ( ) URL }
+      { repo | "peculiar-ragdoll/Qwen-Sharp-Chat-Templates" }
+      { plantilla | "chat_template_oneline.txt" }
+      { rev | "main           " }
+      Sin plantilla: chat_template.jinja.
+      Sin rev: main, luego master; se fija el commit.
+      Una URL no admite plantilla ni rev.
+      { [Cancelar] | [Descargar] }
+    }
+  }
+  { CPU ▂▃▅▆▅ 42% | RAM ▅▅▆▆ 18,2/32G }
+  { GPU0 ▅▆▇▇ 91% 20,1/24G +0,4G | GPU1 ▂▃▂▁ 12% 0,1/0,5G +1,1G }
+}
+@endsalt

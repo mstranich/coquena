@@ -70,7 +70,8 @@ internal static partial class DashboardCli
         first.PhysicalBase == second.PhysicalBase;
 
     internal static bool ManagementError(Exception error) => ServiceObservation.ObservationError(error) ||
-        error is BackendException or DownloadException or ModelSourceException or ContractException or RecipeException or ArgumentException;
+        error is BackendException or DownloadException or ModelSourceException or ContractException or RecipeException or ArgumentException or
+        Coquena.Templates.TemplateSourceException or GgufException;
 
     internal static ScopeTransfers Transfers(ScopeContext context) => new(context, validateBackend: new ScopedBackends(context).ValidateOfficial);
 

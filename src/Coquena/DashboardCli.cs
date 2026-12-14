@@ -1383,6 +1383,16 @@ internal static partial class DashboardCli
                             definitionPage = HubPage(place.Scope.Name, hub, Math.Max(20, window.Viewport.Width - Right),
                                 managementJobs.ContainsKey("hf:" + place.Context.Root));
                     }
+                    else if (definitionView == "templates" && place.Context is not null)
+                    {
+                        var key = place.Context.Root + "templates";
+                        var items = TemplateRows(place);
+                        var selected = managedSelection.GetValueOrDefault(key);
+                        if (!items.Any(item => item.Id == selected)) selected = items.FirstOrDefault()?.Id;
+                        if (selected is not null) managedSelection[key] = selected;
+                        definitionPage = TemplatesPage(items, selected, Math.Max(20, window.Viewport.Width - Right),
+                            place.Scope.Global ? null : CombinationTitle(place), definitionDetail.Viewport.Height);
+                    }
                     else if (definitionView == "maintenance" && place.Context is not null)
                     {
                         if (!maintenanceViews.TryGetValue(place.Context.Root, out var state)) maintenanceViews[place.Context.Root] = state = new();
@@ -1479,6 +1489,112 @@ internal static partial class DashboardCli
             if (managementJobs.ContainsKey(key)) { Query(app, Messages.DashboardOperationInProgressTitle.ToString(), Messages.DashboardOperationInProgressBody.ToString(), Messages.LabelsAccept.ToString()); return; }
             managementJobs[key] = Task.Run(run, stop.Token);
             managementRuns[key] = run;
+        }
+
+        TemplateRow[] TemplateRows(DefinitionsSource.Place place) => place.Scope.Global
+            ? TemplateInventory(place.Context!, UpdateCli.GlobalSelections(place.Context!))
+            : DeclaredTemplates(place.Context!, AuthorSelections(place));
+
+        void TemplateAction(DefinitionsSource.Place place, string action)
+        {
+            var context = place.Context!;
+            var key = context.Root + "templates";
+            var templates = new Coquena.Templates.ScopedTemplates(context);
+            if (action == "template-add")
+            {
+                var form = TemplateForm(app, Messages.TemplatesAddTitle.ToString(), Messages.ManagementAddButton.ToString(), Messages.TemplatesAddHint.ToString(),
+                    [(Messages.TemplatesFileField.ToString(), true), (Messages.TemplatesNameField.ToString(), true)]);
+                if (form is not { Values: [var file, var name] }) return;
+                var path = Path.GetFullPath(file, Environment.CurrentDirectory);
+                var existing = templates.Find(name);
+                // Replacing is confirmed here because the job runs outside the UI thread.
+                var replaces = existing is not null && existing["ownership"]!.GetValue<string>() == "external" &&
+                    !templates.PathOf(existing, existing["installations"]!.AsArray().Last()!).Equals(path, StringComparison.OrdinalIgnoreCase);
+                if (replaces && Query(app, Messages.TemplatesReplaceTitle.ToString(), Messages.TemplatesReplaceConfirm.Format(name),
+                    Messages.LabelsCancel.ToString(), Messages.TemplatesReplaceButton.ToString()) != 1) return;
+                ManagementJob("template-add:" + context.Root, () =>
+                {
+                    var added = templates.AddLocal(path, name, confirmReplacement: () => replaces);
+                    return Task.FromResult(Messages.TemplateAdded.Format(name, added.EntryPath));
+                });
+                return;
+            }
+            if (action == "template-download")
+            {
+                var form = TemplateForm(app, Messages.TemplatesDownloadTitle.ToString(), Messages.LabelsDownload2.ToString(), Messages.TemplatesDownloadHint.ToString(),
+                    [(Messages.TemplatesRepositoryField.ToString(), true), (Messages.TemplatesFileField.ToString(), false), (Messages.TemplatesRevisionField.ToString(), false)],
+                    ["Hugging Face", "URL"], Messages.TemplatesOriginField.ToString(),
+                    (choice, inputs) => inputs[1].Enabled = inputs[2].Enabled = choice == 0);
+                if (form is not { Values: [var origin, var file, var revision], Choice: var kind }) return;
+                var query = string.Join("&", new[] { file.Length > 0 ? "file=" + file : null, revision.Length > 0 ? "rev=" + revision : null }.OfType<string>());
+                var source = Coquena.Templates.TemplateSource.ParseShort(kind == 1 || query.Length == 0 ? origin : origin + "?" + query);
+                if (source.Origin != (kind == 1 ? Coquena.Templates.TemplateOrigin.Url : Coquena.Templates.TemplateOrigin.HuggingFace))
+                    throw new ArgumentException(Messages.TemplateInvalidSource.ToString());
+                ManagementJob("template-download:" + context.Root + source.Canonical, async () =>
+                {
+                    using var client = HuggingFaceStore.CreateClient();
+                    var prepared = await templates.PrepareRemoteAsync(source, new(client), explicitRequest: true, cancellation: stop.Token);
+                    return Messages.TemplateDownloaded.Format(source.Canonical, prepared.EntryPath);
+                });
+                return;
+            }
+            if (action == "template-extract")
+            {
+                var form = TemplateForm(app, Messages.TemplatesExtractTitle.ToString(), Messages.TemplatesExtractButtonAccept.ToString(), Messages.TemplatesExtractHint.ToString(),
+                    [(Messages.TemplatesModelField.ToString(), true), (Messages.TemplatesTargetField.ToString(), true)]);
+                if (form is not { Values: [var model, var target] }) return;
+                var destination = Path.GetFullPath(target, Environment.CurrentDirectory);
+                if (File.Exists(destination) && Query(app, Messages.TemplatesReplaceTitle.ToString(), Messages.TemplateReplaceQuestion.Format(target).Replace(" [y/N]", "").Replace(" [s/N]", ""),
+                    Messages.LabelsCancel.ToString(), Messages.TemplatesReplaceButton.ToString()) != 1) return;
+                ManagementJob("template-extract:" + context.Root + destination, async () =>
+                {
+                    var diagnostics = new StringWriter();
+                    var (template, cancelled) = await Task.Run(() =>
+                    {
+                        using var client = HuggingFaceStore.CreateClient();
+                        using var inspector = new RemoteGgufInspector();
+                        return TemplateCli.ReadEmbedded(context, model, new DashboardModelSelection(app, diagnostics), new(client), inspector);
+                    }, stop.Token);
+                    if (cancelled) return Messages.ModelSelectionCancelled.ToString();
+                    if (template is null) throw new IOException(Messages.TemplateNotEmbedded.ToString());
+                    TemplateCli.WriteExtracted(destination, template);
+                    return Messages.TemplateExtracted.Format(destination);
+                });
+                return;
+            }
+            var items = TemplateRows(place);
+            var item = items.FirstOrDefault(row => row.Id == managedSelection.GetValueOrDefault(key))
+                ?? throw new ArgumentException(Messages.ResourceSelectAgain.ToString());
+            if (action is "template-prev" or "template-next")
+            {
+                var step = Math.Max(1, Math.Min(4, definitionDetail.Viewport.Height - 13));
+                managedSelection[key] = items[Math.Clamp(Array.IndexOf(items, item) + (action == "template-next" ? step : -step), 0, items.Length - 1)].Id;
+                definitionPage = null; Render(); return;
+            }
+            if (action == "template-detail") { Choose(app, item.Label + " · " + place.Scope.Name, TemplateDetails(item), null); return; }
+            if (action == "template-verify" && item.ResourceId is { } resource)
+            {
+                var mode = Query(app, Messages.VerifyScopeTitle.Format(place.Scope.Name), item.Label, Messages.LabelsCancel.ToString(), Messages.VerifyQuickAuditButton.ToString(), "SHA-256");
+                if (mode > 0) ManagementJob("verify:" + context.Root + item.InstallationId, async () =>
+                {
+                    var report = await new ResourceVerification(context).VerifyAsync([new(item.Name!, "template", resource, item.InstallationId!)], checksum: mode == 2, cancellation: stop.Token);
+                    if (!report.Verified) throw new IOException(VerificationText(report));
+                    return VerificationText(report);
+                });
+                return;
+            }
+            if (action == "template-remove" && place.Scope.Global && item.ResourceId is { } removed)
+            {
+                if (Query(app, Messages.TemplatesRemoveTitle.Format(place.Scope.Name), Messages.TemplatesRemoveConfirm.Format(item.Label),
+                    Messages.LabelsCancel.ToString(), Messages.LabelsRemove.ToString()) != 1) return;
+                ManagementJob("remove:" + context.Root + removed, () =>
+                {
+                    var warnings = new StringWriter();
+                    var result = RemoveTemplate(context, removed, warnings);
+                    if (!result.Complete) throw new IOException(Messages.ResourceRemovalPending.Format(string.Join(", ", result.Pending)));
+                    return Task.FromResult((warnings.ToString() + Messages.TemplateRemoved.Format(item.Label)).Trim());
+                });
+            }
         }
 
         void DefinitionAction(string action)
@@ -1902,6 +2018,10 @@ internal static partial class DashboardCli
                     }
                     definitionPage = null; Render(); return;
                 }
+                if (action.StartsWith("template:", StringComparison.Ordinal))
+                { managedSelection[context.Root + "templates"] = action[9..]; definitionPage = null; Render(); return; }
+                if (action.StartsWith("template-", StringComparison.Ordinal))
+                { TemplateAction(place, action); return; }
                 if (action.StartsWith("resource:", StringComparison.Ordinal))
                 { managedSelection[context.Root + definitionView] = action[9..]; definitionPage = null; Render(); return; }
                 if (action == "model-filter")

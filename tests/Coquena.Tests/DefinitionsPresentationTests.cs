@@ -21,13 +21,13 @@ internal static class DefinitionsPresentationTests
             new("nuevo", false, false, true, false)
         ];
         var tree = View.Tree(scopes, 1);
-        check(tree.Count == 5 + 8 && tree.Count(node => node.View is not null) == 8 && tree.Where(node => node.View is not null).All(node => node.Scope == 1),
+        check(tree.Count == 5 + 9 && tree.Count(node => node.View is not null) == 9 && tree.Where(node => node.View is not null).All(node => node.Scope == 1),
             "only the focused scope is expanded");
         var rows = tree.Select(node => Markup.Plain(View.TreeRow(node, scopes, 1, false))).ToArray();
         check(rows[0] == " ▸ Global" && rows[1] == " ▾ código" + Messages.DefinitionsHerePlain && rows[2] == "  " + Messages.ViewLabel("recipes") && rows.Contains(" ✗ cli-project"),
             "scope headers show collapsed, expanded, here and inaccessible");
         check(tree.All(node => Markup.Width(View.TreeRow(node, scopes, 1, true)) == View.TreeWidth), "the selected tree row fills the column");
-        check(View.Views(scopes[0]).SequenceEqual(["backends", "services", "models", "parameters", "presets", "updates", "maintenance"]) &&
+        check(View.Views(scopes[0]).SequenceEqual(["backends", "services", "models", "templates", "parameters", "presets", "updates", "maintenance"]) &&
               View.Views(scopes[4]).SequenceEqual(["recipe", "maintenance"]) && View.Views(scopes[3]).Length == 0,
             "Global, a recipe, a folder without recipe and an inaccessible path offer their views");
 
