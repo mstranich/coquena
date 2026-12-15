@@ -33,7 +33,9 @@ Error: retries-exhausted. Retries exhausted.
 
 The download failed repeatedly, for example because of a temporary server error.
 Run `coquena download list` to see the operation and its last error, then try again
-later with `coquena download resume <download-id>`.
+later with `coquena download resume <download-id>`. Running `coquena up` or `coquena apply`
+again also picks up the unfinished download of the same recipe selection, without asking
+again which variant to use.
 
 ## `up` or `down` fails in a script
 

@@ -48,6 +48,36 @@ coquena update --select model://main
 coquena upgrade --select model://main
 ```
 
+## Update everything at once
+
+`--all` covers the global scope and every known project in one run, instead of
+repeating the commands in each scope:
+
+```powershell
+coquena update --all
+coquena upgrade --all
+```
+
+- It processes the global scope first, then each known project, and every recipe
+  combination the project has already used.
+- A project that cannot be reached, has not been prepared, or whose recipe file no
+  longer exists is reported and skipped. A failure in one combination does not stop
+  the others, but the command exits with code 6.
+- `--all` cannot be combined with `--global`, `-f`, `--env-file`, `--project-directory`,
+  `--private`, or `--select`, because those choose a single scope or resource.
+- `update` always asks GitHub whether a newer Coquena release exists, unless
+  `update-check` is off.
+
+Add `--auto-clean` to `upgrade` to free the space the upgrade leaves behind, without
+running `coquena clean` afterwards. It deletes without asking, and only in the scopes
+whose upgrade succeeded; a failed, ambiguous, or pending upgrade leaves that scope
+untouched and says so. Pinned versions and unprepared resources do not prevent it.
+
+```powershell
+coquena upgrade --all --auto-clean
+coquena upgrade --auto-clean
+```
+
 ## Verify
 
 `verify` audits the recipe and its resources. It never downloads or repairs anything.

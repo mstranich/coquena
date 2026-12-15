@@ -124,6 +124,7 @@ wizard.
 | Models | ✓ | ✓ |
 | Parameters | ✓ | ✓ |
 | Presets | ✓ | ✓ |
+| Templates | ✓ (read-only) | ✓ |
 | Updates | ✓ | ✓ |
 | Maintenance | ✓ | ✓ |
 
@@ -150,6 +151,21 @@ for one prepared privately, and **unregistered** for one not used yet.
 In a project, Service, Presets, Parameters, and Updates show the combination in use in
 a selector at the top right. Choosing one there or in Recipes changes both. In Global,
 the selector lists the recipes you imported, plus «All intentions».
+
+### Chat templates
+
+Templates lists the [chat templates](models-and-presets.md#use-a-custom-chat-template)
+and runs the same operations as `coquena template`.
+
+- **Global:** the inventory, with each template's origin (Hugging Face, URL, or external),
+  state, use, and detail. **Add…** registers a local file under a name, **Download…**
+  fetches one from Hugging Face or a URL, **Extract…** saves the template embedded in a
+  GGUF, **Verify** checks it, and **Remove** deletes it unless a preset, a prepared
+  combination, or a service uses it. Adding or downloading only fills the inventory;
+  it never edits a recipe.
+- **In a project:** the templates the selected combination declares, the layer each comes
+  from, and the preset that uses it. It is read-only apart from **Detail…** and **Verify**:
+  declare templates in the recipe, with **Edit**.
 
 ### Presets, parameters, and service
 

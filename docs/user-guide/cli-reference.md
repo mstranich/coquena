@@ -126,8 +126,8 @@ Use `--global` to select the global registry.
 
 | Command | Purpose |
 | --- | --- |
-| `update [--global]` | Check for updates and save a plan |
-| `upgrade [--global]` | Apply valid proposals from the plan |
+| `update [--global \| --all]` | Check for updates and save a plan |
+| `upgrade [--global \| --all] [--auto-clean]` | Apply valid proposals from the plan; `--auto-clean` then frees space without asking |
 | `verify [--global] [--checksum] [--json]` | Audit resources |
 | `usage` (alias `df`) | Show used and reclaimable space |
 | `prune [--global] [--dry-run\|--yes]` (alias `clean`) | Preview or free eligible resources |

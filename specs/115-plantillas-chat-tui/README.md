@@ -56,7 +56,7 @@ La propuesta visual está en la [vista previa](../../docs/design/tui/vista-previ
 - [x] Modales Agregar, Descargar y Extraer sobre los servicios de `template`.
 - [x] Verificar y Eliminar con sus mensajes de rechazo.
 - [x] Actualizar `src/code-map.yaml`.
-- [ ] Guía de usuario, cuando haya release.
+- [x] Guía de usuario: sección «Chat templates» de la TUI, en la release 0.8.0.
 
 ## Test
 

@@ -39,13 +39,17 @@ The name brings that image to llama.cpp: a guardian that looks after your
 their environment ready for work. Read more about the legend in
 [this Perfil article (in Spanish)](https://www.perfil.com/noticias/cultura/el-coquena-la-leyenda-del-guardian-invisible-de-la-fauna-andina-y-las-leyes-del-cerro-a35.phtml).
 
-## Current version: 0.7.0
+## Current version: 0.8.0
 
-Coquena 0.7.0 runs on **Linux** and **macOS**: it downloads, verifies, installs and
+Coquena 0.8.0 adds **chat templates** as a managed resource (`coquena template`, also in
+the terminal interface), **`update --all` and `upgrade --all`** to maintain the global
+scope and every known project in one run (with `upgrade --auto-clean` to free the space
+afterwards), and downloads that resume when you prepare a recipe again. It builds on
+0.7.0, which runs on **Linux** and **macOS**: it downloads, verifies, installs and
 starts the official llama.cpp backend for your platform, and supervises its services
-with logs, metrics and the terminal interface, as on Windows. It builds on 0.6.0,
-installable with Scoop, on the terminal interface and quick chat of 0.5.0, and on
-the shareable YAML recipes of 0.3.0.
+with logs, metrics and the terminal interface, as on Windows. Earlier releases brought
+Scoop installation (0.6.0), the terminal interface and quick chat (0.5.0), and the
+shareable YAML recipes (0.3.0).
 
 Every build is a Native AOT executable that **does not require .NET to be installed**:
 
