@@ -149,7 +149,7 @@ public static class ScopedBackendCli
             if (e is RecipeException || code is "invalid-backend-selection" or "invalid-family" or "invalid-release" or "unknown-service" or "unknown-installation") return 2;
             if (code is "scope-conflict" or "writer-busy" or "executor-busy" or "cleanup-conflict") return 3;
             if (e is System.Net.Http.HttpRequestException || e is BackendException && code is "remote-unavailable" or "remote-timeout" or
-                "remote-rate-limit" or "remote-status" or "release-not-found" or "discovery-limit" or "invalid-metadata" or "metadata-limit") return 4;
+                "remote-rate-limit" or "remote-status" or "release-not-found" or "discovery-limit" or "no-recent-build" or "invalid-metadata" or "metadata-limit") return 4;
             return 7;
         }
     }

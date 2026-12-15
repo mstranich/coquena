@@ -55,6 +55,11 @@ llama.cpp publishes for your platform:
 | Linux | `cpu`, `vulkan`, `cuda@<major>`, `rocm@<major>`, `sycl-fp16`, `sycl-fp32`, `openvino@<major>` |
 | macOS | `metal` on Apple Silicon, `cpu` on Intel |
 
+`latest` only looks at the most recent builds llama.cpp has published. If none of them
+offers your platform and variant, Coquena says so and asks you to name a build. This
+is the case today for macOS Intel: llama.cpp no longer includes it in its recent
+builds, so set `version` to the last one that did (for example `b13171`).
+
 Run `coquena system probe` to see your hardware and accelerators. When the probe
 suggests that your hardware may not support a variant, Coquena warns you and
 suggests another one, but it does not stop you: trying is how you find out.

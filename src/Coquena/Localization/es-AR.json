@@ -1772,7 +1772,7 @@
   "BackendNoBNNNNBuildsInQueriedPagesSearch": "Sin builds bNNNN en las páginas consultadas; búsqueda incompleta.",
   "BackendNoCandidateWithinTheRegisteredFilter": "Sin candidato dentro del filtro registrado.",
   "BackendNoOfficialBNNNNBuildsPublished": "No hay builds oficiales bNNNN publicados.",
-  "BackendNoSelectionInBuilds": "Sin selección en {0} builds; búsqueda incompleta. Indicar un release explícito.",
+  "BackendNoRecentBuild": "Ningún build oficial reciente ofrece esta plataforma y variante (se revisaron los {0} últimos, de {1} a {2}). Indicar un release específico, por ejemplo con --version.",
   "BackendObservationChanged": "La observación cambió; ejecutar update antes de reintentar.",
   "BackendOfficialListNotFound": "Listado oficial no encontrado.",
   "BackendOfficialReleaseNotFound": "Release oficial no encontrado.",

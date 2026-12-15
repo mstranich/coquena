@@ -166,12 +166,12 @@ internal static class BackendTests
             json.Replace("https://github.com/ggml-org/llama.cpp", "https://evil.example/ggml-org/llama.cpp"), json.Replace("\"size\":123", "\"size\":\"123\"") })
             Fails(() => OfficialBackendSource.Parse(Encoding.UTF8.GetBytes(malformed)), "invalid-metadata");
 
-        using (var fixture = new Fixture(path => path.Contains("?per_page") ? Page(newerCpu) : path.EndsWith("/tags/b10009") ? Ok(older) : new(HttpStatusCode.NotFound)))
+        using (var fixture = new Fixture(path => path.Contains("?per_page") ? Page(newerCpu, older) : path.EndsWith("/tags/b10009") ? Ok(older) : new(HttpStatusCode.NotFound)))
         using (var client = new HttpClient(fixture))
         {
             var source = new OfficialBackendSource(client);
             var result = await source.ResolveAsync(hardware, "cuda@12", "latest");
-            Check(result.Selected?.Release == "b10009" && fixture.Calls.Count == 2, "latest scans descending builds within filter");
+            Check(result.Selected?.Release == "b10009" && fixture.Calls.Count == 1, "latest picks the newest build within the filter from one page");
             fixture.Calls.Clear();
             result = await source.ResolveAsync(hardware, null, "latest");
             Check(result.Selected?.Variant == "cpu" && fixture.Calls.Count == 1, "latest CPU wins no unnecessary older calls");
@@ -198,10 +198,10 @@ internal static class BackendTests
             finally { Environment.SetEnvironmentVariable("GITHUB_TOKEN", previous); }
             Check(fixture.Authorizations is ["Bearer fixture-token", null], "GITHUB_TOKEN authenticates the API query only when defined");
         }
-        using (var fixture = new Fixture(path => path.Contains("?per_page") ? Page(Release("b5", "cpu-arm64")) : path.EndsWith("/tags/b3") ? Ok(older with { Tag = "b3", Assets = Release("b3", "cpu-x64").Assets }) : new(HttpStatusCode.NotFound)))
+        using (var fixture = new Fixture(path => path.Contains("?per_page") ? Page(Release("b5", "cpu-arm64"), Release("b4", "cpu-x64")) : throw new Exception("tags must not be walked")))
         using (var client = new HttpClient(fixture))
         {
-            Check((await new OfficialBackendSource(client).ResolveAsync(hardware, "cpu", "latest")).Selected?.Release == "b3", "404 gaps skipped conservatively");
+            Check((await new OfficialBackendSource(client).ResolveAsync(hardware, "cpu", "latest")).Selected?.Release == "b4" && fixture.Calls.Count == 1, "latest takes the newest compatible build from one listing page");
         }
         using (var fixture = new Fixture(path => path.Contains("?per_page") ? Page(older, newerCpu) : throw new Exception("/latest must not be queried")))
         using (var client = new HttpClient(fixture))
@@ -226,11 +226,18 @@ internal static class BackendTests
             using var fixture = new Fixture(_ => new(status)); using var client = new HttpClient(fixture);
             Fails(() => new OfficialBackendSource(client).ResolveAsync(hardware, null, "b1").GetAwaiter().GetResult(), code);
         }
-        using (var fixture = new Fixture(path => path.Contains("?per_page") ? Page(Release("b100", "cpu-arm64")) : new(HttpStatusCode.NotFound)))
+        var full = Enumerable.Range(0, 29).Select(i => Release($"b{200 - i}", "cpu-arm64")).ToArray();
+        using (var fixture = new Fixture(path => path.Contains("?per_page") ? Page(full) : throw new Exception("tags must not be walked")))
         using (var client = new HttpClient(fixture))
         {
-            Fails(() => new OfficialBackendSource(client).ResolveAsync(hardware, "cuda@12", "latest").GetAwaiter().GetResult(), "discovery-limit");
-            Check(fixture.Calls.Count == OfficialBackendSource.MaxBuildProbes, "discovery bounded not false no-candidate");
+            Fails(() => new OfficialBackendSource(client).ResolveAsync(hardware, "cuda@12", "latest").GetAwaiter().GetResult(), "no-recent-build");
+            Check(fixture.Calls.Count == 1, "no compatible build in the recent page costs one query");
+        }
+        using (var fixture = new Fixture(path => path.Contains("?per_page") ? Page(Release("b100", "cpu-arm64")) : throw new Exception("tags must not be walked")))
+        using (var client = new HttpClient(fixture))
+        {
+            var result = await new OfficialBackendSource(client).ResolveAsync(hardware, "cuda@12", "latest");
+            Check(result.Selected is null && fixture.Calls.Count == 1, "a listing that ends on the page is a complete search without selection");
         }
         using (var fixture = new Fixture(_ => Ok(older)))
         using (var client = new HttpClient(fixture))

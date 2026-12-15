@@ -52,7 +52,7 @@ public static partial class Messages
     public static readonly Text BackendReleaseDiffersFromFixedRelease = new("Release differs from fixed release.");
     public static readonly Text BackendOfficialReleaseNotFound = new("Official release not found.");
     public static readonly Text BackendReleaseMismatch = new("Received release does not match requested release.");
-    public static readonly Text BackendNoSelectionInBuilds = new("No selection in {0} builds; search incomplete. Specify an explicit release.");
+    public static readonly Text BackendNoRecentBuild = new("No recent official build offers this platform and variant (the {0} latest builds, {1} to {2}, were checked). Name a specific release, for example with --version.");
     public static readonly Text BackendCouldNotQueryGitHubNoSelectionResolved = new("Could not query GitHub; no selection resolved.");
     public static readonly Text BackendQueryTimedOutSelectionUnresolved = new("Query timed out; selection unresolved.");
     public static readonly Text BackendOfficialListNotFound = new("Official list not found.");

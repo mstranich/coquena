@@ -32,7 +32,7 @@ jobs:
           - { os: ubuntu-latest, rid: linux-x64, archive: tar.gz, variant: cpu }
           - { os: ubuntu-24.04-arm, rid: linux-arm64, archive: tar.gz, variant: cpu }
           - { os: macos-latest, rid: osx-arm64, archive: tar.gz, variant: metal }
-          - { os: macos-15-intel, rid: osx-x64, archive: tar.gz, variant: cpu }
+          - { os: macos-15-intel, rid: osx-x64, archive: tar.gz, variant: cpu, backend: b13171 }
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -57,7 +57,7 @@ jobs:
         env:
           COQUENA_HOME: ${{ runner.temp }}/service
           GITHUB_TOKEN: ${{ github.token }}
-        run: .github/scripts/service-smoke.sh out/coquena ${{ matrix.variant }}
+        run: .github/scripts/service-smoke.sh out/coquena ${{ matrix.variant }} ${{ matrix.backend }}
       - name: Empaquetar
         run: |
           name=coquena-$VERSION-${{ matrix.rid }}

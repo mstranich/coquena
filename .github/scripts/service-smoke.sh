@@ -2,22 +2,23 @@
 # Supervised-service smoke test for a published executable: installs the official backend
 # variant, starts a service with a tiny model, sends one chat prompt and checks that the
 # orderly stop leaves no llama-server behind.
-# Usage: service-smoke.sh <coquena executable> <backend variant>
+# Usage: service-smoke.sh <coquena executable> <backend variant> [backend release, default latest]
 # Needs COQUENA_HOME pointing to a scratch directory and, on shared runners, GITHUB_TOKEN.
 set -euo pipefail
 
 C="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 variant="$2"
+version="${3:-latest}"
 
 "$C" --version
 "$C" system probe
-"$C" backend download --global --version latest --variant "$variant"
+"$C" backend download --global --version "$version" --variant "$variant"
 "$C" backend list --global | grep -F "ggml/$variant"
 
 work="$(mktemp -d)"
 cd "$work"
 "$C" init
-"$C" backend set --version latest --variant "$variant"
+"$C" backend set --version "$version" --variant "$variant"
 "$C" model set smol --repository bartowski/SmolLM2-135M-Instruct-GGUF --quantization Q8_0
 "$C" preset bind hola model model://smol
 # Runners are virtual machines: inference stays on the CPU.

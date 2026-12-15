@@ -58,6 +58,11 @@ infraestructura. Una instancia activa se reutiliza sin reiniciarla.
 Distinguir distribución, familia/variante, versión/build, plataforma y recursos.
 Oficial/ggml identifican ggml-org/llama.cpp; bNNNN es release, cuda@13 bibliotecas.
 Latest se resuelve según intención/lock, sin sustituir variantes explícitas.
+Latest se busca sólo entre las builds oficiales más recientes, en una única consulta
+al listado de GitHub: se elige la más nueva que ofrece la plataforma y la variante.
+Si ninguna de ellas la ofrece, Coquena informa que no encontró una build reciente
+compatible y pide indicar una versión específica; no retrocede por builds más antiguas
+ni elige una por su cuenta.
 
 Binarios propios/forks se referencian en proyecto sin imponer flags oficiales.
 Familia declarada y versión sondeada no prueban procedencia ni inferencia.

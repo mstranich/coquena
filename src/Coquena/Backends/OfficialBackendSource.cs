@@ -6,7 +6,6 @@ namespace Coquena.Backends;
 public sealed class OfficialBackendSource(HttpClient client)
 {
     private const string Api = "https://api.github.com/repos/ggml-org/llama.cpp/releases";
-    public const int MaxBuildProbes = 32;
     public const int MaxMetadataBytes = 4 * 1024 * 1024;
 
     public async Task<OfficialRelease> PinnedAsync(string release, CancellationToken cancellation)
@@ -19,8 +18,10 @@ public sealed class OfficialBackendSource(HttpClient client)
     }
 
     // Official bNNNN builds are prereleases, so /latest is not their discovery API.
-    // Establish the newest build from the recent published-build listing, then walk
-    // numeric tags (including gaps) rather than mistaking latest for a stable marker.
+    // `latest` is resolved from one page of the published-build listing, which already carries
+    // each build's assets: the newest build that offers a compatible artifact wins. Walking
+    // older builds tag by tag would spend the GitHub query allowance, so when the page has none
+    // the answer is that no recent build exists and the user must name a release.
     public async Task<BackendResolution> ResolveAsync(HardwareContext hardware, string? family,
         string release, CancellationToken cancellation = default)
     {
@@ -30,27 +31,20 @@ public sealed class OfficialBackendSource(HttpClient client)
         budget.CancelAfter(TimeSpan.FromSeconds(60));
         try
         {
-            var first = release == "latest" ? await LatestBuildAsync(budget.Token)
-                : await ReadAsync($"/tags/{release}", budget.Token)
-                ?? throw new BackendException("release-not-found", Messages.BackendOfficialReleaseNotFound.ToString());
-            if (release != "latest" && first.Tag != release)
-                throw new BackendException("invalid-metadata", Messages.BackendReleaseMismatch.ToString());
-            List<OfficialRelease> releases = [first];
-            var result = BackendCatalog.Resolve(releases, hardware, family, release);
-            if (release != "latest" || result.Selected is not null) return result;
-            var number = BackendCatalog.BuildNumber(first.Tag);
-            for (var probe = 1; probe < MaxBuildProbes && number - probe > 0; probe++)
+            if (release != "latest")
             {
-                var tag = $"b{number - probe}";
-                var previous = await ReadAsync($"/tags/{tag}", budget.Token);
-                if (previous is null) continue; // A numeric tag need not have a published release.
-                if (previous.Tag != tag) throw new BackendException("invalid-metadata", Messages.BackendReleaseMismatch.ToString());
-                releases.Add(previous);
-                result = BackendCatalog.Resolve(releases, hardware, family);
-                if (result.Selected is not null) return result;
+                var pinned = await ReadAsync($"/tags/{release}", budget.Token)
+                    ?? throw new BackendException("release-not-found", Messages.BackendOfficialReleaseNotFound.ToString());
+                if (pinned.Tag != release)
+                    throw new BackendException("invalid-metadata", Messages.BackendReleaseMismatch.ToString());
+                return BackendCatalog.Resolve([pinned], hardware, family, release);
             }
-            if (number <= MaxBuildProbes) return result;
-            throw new BackendException("discovery-limit", Messages.BackendNoSelectionInBuilds.Format(MaxBuildProbes));
+            var (builds, complete) = await LatestPageAsync(budget.Token);
+            var result = BackendCatalog.Resolve(builds, hardware, family);
+            if (result.Selected is not null || complete) return result;
+            var tags = builds.Select(b => BackendCatalog.BuildNumber(b.Tag)).ToArray();
+            throw new BackendException("no-recent-build",
+                Messages.BackendNoRecentBuild.Format(builds.Count, $"b{tags.Min()}", $"b{tags.Max()}"));
         }
         catch (Exception e) when (e is HttpRequestException or IOException)
         { throw new BackendException("remote-unavailable", Messages.BackendCouldNotQueryGitHubNoSelectionResolved.ToString()); }
@@ -58,17 +52,20 @@ public sealed class OfficialBackendSource(HttpClient client)
         { throw new BackendException("remote-timeout", Messages.BackendQueryTimedOutSelectionUnresolved.ToString()); }
     }
 
-    private async Task<OfficialRelease> LatestBuildAsync(CancellationToken cancellation)
+    private const int PageSize = 30;
+
+    // The first listing page that holds numeric builds, with whether the listing ends there.
+    private async Task<(List<OfficialRelease> Builds, bool Complete)> LatestPageAsync(CancellationToken cancellation)
     {
         for (var page = 1; page <= 8; page++)
         {
-            var bytes = await ReadBytesAsync($"?per_page=30&page={page}", cancellation)
+            var bytes = await ReadBytesAsync($"?per_page={PageSize}&page={page}", cancellation)
                 ?? throw new BackendException("release-not-found", Messages.BackendOfficialListNotFound.ToString());
             try
             {
                 using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 32 });
-                if (document.RootElement.ValueKind != JsonValueKind.Array || document.RootElement.GetArrayLength() > 30) throw new JsonException();
-                OfficialRelease? newest = null;
+                if (document.RootElement.ValueKind != JsonValueKind.Array || document.RootElement.GetArrayLength() > PageSize) throw new JsonException();
+                List<OfficialRelease> builds = [];
                 var tags = new HashSet<string>(StringComparer.Ordinal);
                 foreach (var item in document.RootElement.EnumerateArray())
                 {
@@ -76,10 +73,9 @@ public sealed class OfficialBackendSource(HttpClient client)
                     var tag = item.GetProperty("tag_name").GetString() ?? throw new JsonException();
                     if (tag.Length < 2 || tag[0] != 'b' || tag.AsSpan(1).IndexOfAnyExceptInRange('0', '9') >= 0 || item.GetProperty("draft").GetBoolean()) continue;
                     if (!tags.Add(tag)) throw new JsonException();
-                    var candidate = Parse(System.Text.Encoding.UTF8.GetBytes(item.GetRawText()));
-                    if (newest is null || BackendCatalog.BuildNumber(candidate.Tag) > BackendCatalog.BuildNumber(newest.Tag)) newest = candidate;
+                    builds.Add(Parse(System.Text.Encoding.UTF8.GetBytes(item.GetRawText())));
                 }
-                if (newest is not null) return newest;
+                if (builds.Count > 0) return (builds, document.RootElement.GetArrayLength() < PageSize);
                 if (document.RootElement.GetArrayLength() == 0)
                     throw new BackendException("release-not-found", Messages.BackendNoOfficialBNNNNBuildsPublished.ToString());
             }
