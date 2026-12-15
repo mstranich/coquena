@@ -715,3 +715,20 @@ features:
       - docs/user-guide/README.md
       - specs/075-sitio-documentacion/README.md
       - specs/077-manual-usuario-y-reorganizacion-docs/README.md
+  - id: update-upgrade-all
+    intent: Consultar y aplicar novedades por combinación o, con --all, en el ámbito global y los proyectos conocidos; --auto-clean limpia tras un upgrade correcto.
+    keywords: [update, upgrade, --all, --auto-clean, clean, actualizar, plan, version]
+    entrypoints:
+      - src/Coquena/UpdateCli.cs
+    implementation:
+      - src/Coquena/BulkUpdate.cs
+      - src/Coquena/Projects/RecipeUpdatePlans.cs
+      - src/Coquena/Projects/RecipeUpgrade.cs
+      - src/Coquena/CleanupCli.cs
+      - src/Coquena/VersionNotice.cs
+    tests:
+      - tests/Coquena.Tests/BulkUpdateTests.cs
+      - tests/Coquena.Tests/RecipeUpgradeTests.cs
+    references:
+      - docs/design/actualizacion-y-limpieza.md
+      - specs/113-update-all/README.md

@@ -24,7 +24,8 @@ LiveLine.Install();
 WindowsServerProcess.AcceptInterrupt();
 // The new-version check runs alongside the command; the TUI shows it as a notice.
 var versionCheck = args is ["tui"] || Console.IsErrorRedirected ? Task.FromResult<VersionNotice.Found?>(null)
-    : Task.Run(() => { try { return VersionNotice.CheckAsync(Home.Resolve()); } catch (StorageException) { return Task.FromResult<VersionNotice.Found?>(null); } });
+    // update asks for the latest release now instead of waiting for the daily query.
+    : Task.Run(() => { try { return VersionNotice.CheckAsync(Home.Resolve(), fresh: args.FirstOrDefault(a => a is not ("--global" or "-g" or "--private")) == "update"); } catch (StorageException) { return Task.FromResult<VersionNotice.Found?>(null); } });
 var code = Cli.Run(args, Console.Out, Console.Error);
 VersionNotice.AfterCommand(args, versionCheck, Console.Error);
 return code;

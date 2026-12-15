@@ -7,7 +7,7 @@ using Coquena.Storage;
 namespace Coquena;
 
 // Tells people that a newer Coquena release exists; updating stays with them or their
-// package manager. One query to the public GitHub releases list per day at most, without
+// package manager. One query to the public GitHub releases list per day at most (update always asks), without
 // credentials or local data; any failure is silent. See docs/design/privacidad.md.
 internal static class VersionNotice
 {
@@ -38,13 +38,13 @@ internal static class VersionNotice
             !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("CI"));
     }
 
-    internal static Task<Found?> CheckAsync(Home home, CancellationToken cancellation = default) =>
-        DisabledByEnvironment() ? Task.FromResult<Found?>(null) : QueryAsync(home, cancellation: cancellation);
+    internal static Task<Found?> CheckAsync(Home home, bool fresh = false, CancellationToken cancellation = default) =>
+        DisabledByEnvironment() ? Task.FromResult<Found?>(null) : QueryAsync(home, fresh: fresh, cancellation: cancellation);
 
     // Returns the newer release, from the daily cache or a fresh query; null when there is
     // none, when configuration turns it off or when anything fails.
     internal static async Task<Found?> QueryAsync(Home home, Func<CancellationToken, Task<string>>? fetch = null,
-        DateTimeOffset? now = null, string? current = null, CancellationToken cancellation = default)
+        DateTimeOffset? now = null, string? current = null, bool fresh = false, CancellationToken cancellation = default)
     {
         try
         {
@@ -54,7 +54,7 @@ internal static class VersionNotice
             current ??= Current;
             var cache = home.PathFor("version-check.json");
             var state = Read(cache);
-            if (state is null || at - state.Value.CheckedAt >= Period || at < state.Value.CheckedAt)
+            if (fresh || state is null || at - state.Value.CheckedAt >= Period || at < state.Value.CheckedAt)
             {
                 // The attempt counts even when it fails: offline, Coquena asks once a day.
                 Write(cache, at, state?.Version, state?.Url);

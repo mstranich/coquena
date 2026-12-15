@@ -67,6 +67,35 @@ public static class CleanupCli
         }
     }
 
+    // clean --yes over scopes chosen by upgrade --auto-clean; false when something could not be removed.
+    internal static bool Unattended(IReadOnlyList<ScopeContext> scopes, Home home, TextWriter output, TextWriter error)
+    {
+        var succeeded = true;
+        foreach (var scope in scopes)
+        {
+            try
+            {
+                // Previewed right before applying: earlier scope commits advance shared revisions.
+                var cleanup = new ResourceCleanup(scope, home);
+                var plan = cleanup.Preview(selection: CleanupSelection.All);
+                if (plan.Items.Count + (plan.Downloads?.Count ?? 0) == 0) continue;
+                output.WriteLine((scope.IsGlobal ? Messages.CleanupGlobalHeading : Messages.CleanupProjectHeading) + scope.Base);
+                foreach (var item in plan.Items) output.WriteLine(Messages.PruneItem(item.Kind, item.Name, item.Bytes));
+                foreach (var item in plan.Downloads ?? []) output.WriteLine(Messages.PruneItem("download", item.Name + " · " + item.Id.ToString("D"), item.Bytes));
+                var result = cleanup.Apply(plan);
+                output.WriteLine(Messages.PruneFreed(result.FreedBytes));
+                foreach (var note in result.Diagnostics) error.WriteLine(Messages.PruneFailed(note.Name, note.Code));
+                succeeded &= result.Diagnostics.Count == 0;
+            }
+            catch (Exception e) when (e is StorageException or IOException or UnauthorizedAccessException or DownloadException or ArgumentException)
+            {
+                error.WriteLine(e switch { StorageException s => Messages.Error(s.Code, s.Message), DownloadException d => Messages.Error(d.Code, d.Message), _ => Messages.Error("cleanup-failed", e.Message) });
+                succeeded = false;
+            }
+        }
+        return succeeded;
+    }
+
     private static int RunClean(string[] args, TextWriter output, TextWriter error)
     {
         if (args.Any(a => a is "--help" or "-h"))

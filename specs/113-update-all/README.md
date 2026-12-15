@@ -1,30 +1,47 @@
 ---
-status: planned
+status: complete
 created: 2026-12-07
 priority: medium
 created_at: 2026-12-07T22:30:08.588950200Z
-updated_at: 2026-12-07T22:30:08.588950200Z
+updated_at: 2026-12-15T14:18:36.437407300Z
+completed_at: 2026-12-15T14:18:36.437407300Z
+transitions:
+- status: in-progress
+  at: 2026-12-14T20:44:53.289425300Z
+- status: complete
+  at: 2026-12-15T14:18:36.437407300Z
 ---
-
 # Actualizar todo: ámbito global y proyectos conocidos
 
 ## Overview
 
 Hoy `update` y `upgrade` actúan sobre una combinación o sobre el ámbito global explícito ([comandos](../../docs/design/comandos.md), [actualización](../../docs/design/actualizacion-y-limpieza.md)). Mantener al día una máquina con varios proyectos exige recorrerlos uno por uno. `coquena update --all` (y su `upgrade --all`) consultaría y aplicaría novedades en el ámbito global y en todos los proyectos conocidos de la home.
 
-## Decisiones a resolver antes de implementar
+## Decisiones
 
-- Qué combinaciones recorre en cada proyecto: la predeterminada, las ya usadas (con lock o plan) o todas las declaradas. La regla vigente prohíbe descubrir YAML desconocidos; el registro de proyectos conocidos no es descubrimiento, pero hay que decir qué recetas cuenta.
-- Proyectos ausentes, movidos o con receta inválida: se informan y se omiten sin detener el resto.
-- Fallo parcial: cada combinación conserva su publicación conjunta; `--all` no es una transacción global. Resumen por proyecto y código de salida cuando alguno falla.
-- Recursos compartidos: un backend o modelo usado por varios proyectos se descarga una vez.
-- Servicios en ejecución: actualizar no reinicia (regla vigente); decidir si el resumen indica qué servicios usarán la versión nueva al reiniciar.
-- Versión nueva de Coquena: `update` consulta también la última release de Coquena y, al terminar, informa si hay una nueva con el comando de actualización del origen de instalación (Scoop, winget, Homebrew, AUR o descarga manual). Decidir si esa consulta ignora el intervalo diario del aviso actual, cómo respeta `update-check off` y `COQUENA_NO_UPDATE_CHECK`, y si aparece en `--json`. El ejecutable no se actualiza: sigue en manos del gestor de paquetes.
+- `--all` recorre el ámbito global y todos los proyectos conocidos de la home.
+- En cada proyecto se recorren todas las combinaciones ya usadas (registradas), no sólo la predeterminada.
+- Proyectos inaccesibles, sin preparar o combinaciones con archivos ausentes se informan y se omiten; un error en una combinación no detiene el resto y el código de salida es 6.
+- `upgrade --auto-clean` (con o sin `--all`/`--global`) limpia sin preguntar, como `clean --yes`, los ámbitos cuyo upgrade salió bien. Los pins fijos y los recursos sin preparar no cuentan como fallo.
+- `update` consulta la última release en cada ejecución (ignora el intervalo diario), respeta `update-check off`, `COQUENA_NO_UPDATE_CHECK` y `CI`, y no escribe el aviso en `--json`.
+- `--all` no admite `--global`, `-f`, `--env-file`, `--project-directory`, `--private` ni `--select`.
+
+## Cuestiones abiertas
+
+- Recursos compartidos: cada combinación descarga lo suyo. En la prueba, un mismo modelo usado por tres combinaciones de dos proyectos se pidió tres veces, incluso dentro de un mismo proyecto.
+- Servicios en ejecución: el resumen sólo muestra el aviso general de reinicio, sin indicar qué servicios usarán la versión nueva.
 
 ## Plan
 
-- [ ] Resolver las decisiones con el autor y reflejar la regla en la documentación funcional.
-- [ ] `update --all` y `upgrade --all`, con `--json`.
-- [ ] `update` informa al terminar si hay una versión nueva de Coquena.
-- [ ] Pruebas con global y varios proyectos, incluidos ausentes e inválidos.
-- [ ] Guía de usuario.
+- [x] Resolver las decisiones con el autor y reflejar la regla en la documentación funcional.
+- [x] `update --all` y `upgrade --all`, con `--json`.
+- [x] `upgrade --auto-clean`.
+- [x] `update` informa al terminar si hay una versión nueva de Coquena.
+- [x] Pruebas con global y varios proyectos, incluidos ausentes e inválidos.
+- [x] Guía de usuario: se actualiza al preparar la release con tag, según AGENTS.md.
+
+## Evidencia
+
+- Suite completa de `tests/Coquena.Tests` correcta.
+- `BulkUpdateTests`: ámbito global importado, varias combinaciones, proyecto con receta inválida, inaccesible y con archivo de receta ausente, timeout, limpieza posterior y opciones rechazadas.
+- `update --all`, `upgrade --all --auto-clean --json` y `upgrade --help` contra una home vacía.

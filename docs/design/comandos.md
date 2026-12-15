@@ -41,7 +41,8 @@ información con forma estable para scripts; sin ese flag nunca imprimen JSON.
 | service/server start, stop, restart | Proceso del servicio seleccionado; no publicación de un consumidor. |
 | up, down | Publicar/retirar conjunto de la receta seleccionada; no detener servicio. |
 | ps, logs | Observación general o por servicio, sin cambiar intención; ps admite -w/--watch. |
-| update, upgrade, verify | Combinación o ámbito global explícito; no recorren YAML desconocidos. |
+| update, upgrade | Combinación, ámbito global explícito o `--all` (global y combinaciones registradas de los proyectos conocidos); no recorren YAML desconocidos. |
+| verify | Combinación o ámbito global explícito; no recorre YAML desconocidos. |
 | prune | Proyectos de `-f <archivo>` o `--project <scope-id>` y ámbito global con `--global`. Sin selección, proyecto actual. `clean` es alias de prune. |
 | project | Proyectos conocidos de la home; no requiere receta. |
 | usage (df) | Sin selección, consulta todos los ámbitos conocidos. Los selectores de ámbito y recurso son los mismos que en clean. |
@@ -441,7 +442,9 @@ apply|withdraw <preset>
 ps [--service <nombre|default|self>] [-w|--watch] [--interval <s>]
 logs [list|follow|show <log-id>] [-f]
 update [--select <recurso>]... [--json]
-upgrade [--select <recurso>]... [--json]
+upgrade [--select <recurso>]... [--auto-clean] [--json]
+update --all [--json]
+upgrade --all [--auto-clean] [--json]
 verify [--select <recurso>]...
 verify --global [--select <recurso>]... [--include-unused]
 usage [--global] [-f <archivo>] [--project <scope-id>] [--model] [--companion] [--template] [--backend] [--select <referencia>] [--downloads]

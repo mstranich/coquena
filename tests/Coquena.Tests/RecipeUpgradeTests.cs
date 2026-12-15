@@ -28,7 +28,7 @@ internal static class RecipeUpgradeTests
             (_, _, _) => Task.CompletedTask, fault: reached => { if (reached == stage) Environment.Exit(73); });
         throw new Exception("Crash stage not reached");
     }
-    private static byte[] Bytes(byte marker)
+    internal static byte[] Bytes(byte marker)
     {
         using var stream = new MemoryStream(); using var writer = new BinaryWriter(stream);
         writer.Write("GGUF"u8); writer.Write(3u); writer.Write(0ul); writer.Write(0ul); writer.Write(marker);
@@ -36,7 +36,7 @@ internal static class RecipeUpgradeTests
     }
     private static ContentIdentity Hash(byte[] bytes) => new("sha256", "file-bytes", Convert.ToHexStringLower(SHA256.HashData(bytes)));
     private static RemoteSelection Selection(byte[] bytes, char commit) => new("fixture/repository", "main", new string(commit, 40), [new("weights-Q4_0.gguf", bytes.Length, Hash(bytes))]);
-    private sealed class Transport(byte[] bytes) : IDownloadTransport
+    internal sealed class Transport(byte[] bytes) : IDownloadTransport
     {
         public bool Fail; public bool Interrupt; public Action? During; public int Calls; public List<long> Offsets = [];
         public Task<HttpResponseMessage> OpenAsync(OperationDocument operation, int file, long offset, CancellationToken cancellation)
@@ -69,7 +69,7 @@ internal static class RecipeUpgradeTests
         public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
-    private sealed class Initial(ScopeContext context, byte[] bytes) : ICombinationResources
+    internal sealed class Initial(ScopeContext context, byte[] bytes) : ICombinationResources
     {
         public async Task<PreparationResource> PrepareAsync(PreparationRequest request, JsonObject? exact, CancellationToken cancellation)
         {
@@ -85,7 +85,7 @@ internal static class RecipeUpgradeTests
                         ["size"] = f["size"]!.DeepClone(), ["identity"] = f["integrity"]!.DeepClone() }).ToArray()) });
         }
     }
-    private sealed class Metadata(byte[] bytes) : HttpMessageHandler
+    internal sealed class Metadata(byte[] bytes) : HttpMessageHandler
     {
         public string PathName = "weights-Q4_0.gguf";
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
@@ -111,7 +111,7 @@ internal static class RecipeUpgradeTests
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellation) =>
             (request.RequestUri!.AbsolutePath.Contains("/owner/", StringComparison.Ordinal) ? templateInvoker : modelInvoker).SendAsync(request, cancellation);
     }
-    private sealed class Quiet : IModelSelectionInteraction
+    internal sealed class Quiet : IModelSelectionInteraction
     {
         public bool IsInteractive => false;
         public void Show(string value) { }

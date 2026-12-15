@@ -15,7 +15,8 @@ no se considera compartible sólo por haberse generado correctamente.
 ## Consulta de versiones nuevas
 
 Coquena consulta la lista pública de releases de su repositorio en GitHub, como
-máximo una vez por día, para avisar que existe una versión más reciente. La
+máximo una vez por día —salvo `update`, que consulta en cada ejecución—, para
+avisar que existe una versión más reciente. La
 consulta no usa credenciales ni envía datos locales; GitHub recibe la dirección de
 red y la versión instalada, que viaja en el agente de usuario. Coquena sólo avisa:
 la actualización queda a cargo de la persona o de su gestor de paquetes.

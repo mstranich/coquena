@@ -24,8 +24,9 @@ public static partial class Messages
           service (server)                 Manage services and their execution
           import <recipe.yaml>             Import global intent without starting
           logs                             Query and follow service logs
-          update [--global]                Check for updates and save a plan
-          upgrade [--global]               Apply valid proposals of the current plan
+          update [--global|--all]          Check for updates and save a plan
+          upgrade [--global|--all]         Apply valid proposals of the current plan
+            --auto-clean                   After upgrading, delete what is not used
             --select reference             Filter update/upgrade; repeatable option
           usage (df)                       See used and reclaimable space
           prune (clean) [--global] [-f <file>] [--project <id>]
@@ -224,7 +225,8 @@ public static partial class Messages
           config language export <code>    Write a language as JSON, a template
             External languages: COQUENA_HOME/languages/<code>.json
           config update-check show|set <on|off>|unset  New versions
-            One daily GitHub query; COQUENA_NO_UPDATE_CHECK=1 turns it off
+            Daily GitHub query; update always asks
+            COQUENA_NO_UPDATE_CHECK=1 turns it off
           config tui-colors show|set <auto|16|truecolor>|unset  TUI colors
             Auto follows the terminal; COQUENA_COLOR takes precedence
           config observer-retry show|unset  Query/reset reconnection (1..30 s)

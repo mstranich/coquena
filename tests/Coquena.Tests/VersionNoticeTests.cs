@@ -48,6 +48,8 @@ internal static class VersionNoticeTests
             var day = new DateTimeOffset(2026, 11, 25, 12, 0, 0, TimeSpan.Zero);
 
             Check(await VersionNotice.QueryAsync(home, Answer, day, "0.5.0") is { Version: "0.6.0" } && queries == 1, "newer version found");
+            Check(await VersionNotice.QueryAsync(home, Answer, day, "0.5.0", fresh: true) is { Version: "0.6.0" } && queries == 2, "update asks again the same day");
+            queries = 1;
             Check(await VersionNotice.QueryAsync(home, Answer, day.AddHours(5), "0.5.0") is { Version: "0.6.0" } && queries == 1, "same day uses the cache");
             Check(await VersionNotice.QueryAsync(home, Answer, day.AddHours(5), "0.6.0") is null && queries == 1, "same version is silent");
             Check(await VersionNotice.QueryAsync(home, Answer, day.AddDays(1), "0.6.0-beta.1") is { Version: "0.7.0-beta.1" } && queries == 2, "prerelease installation sees prereleases");
@@ -68,6 +70,7 @@ internal static class VersionNoticeTests
             var manager = new ConfigurationManager(home);
             manager.SetUpdateCheck(false);
             Check(!manager.UpdateCheck(), "configuration off");
+            Check(await VersionNotice.QueryAsync(home, _ => throw new Exception("unexpected query"), current: "0.5.0", fresh: true) is null, "update respects the configuration");
             queries = 0;
             Check(await VersionNotice.QueryAsync(home, Answer, later.AddDays(10), "0.5.0") is null && queries == 0, "off does not query");
             manager.SetUpdateCheck(true);

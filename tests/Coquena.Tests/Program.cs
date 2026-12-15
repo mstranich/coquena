@@ -457,6 +457,7 @@ var suites = new List<(string Name, Func<Task> Run)>
     ("ScopedLocalModel", () => Coquena.Tests.ScopedLocalModelTests.Run(executable)),
     ("Template", Coquena.Tests.TemplateTests.Run),
     ("RecipeUpgrade", () => Coquena.Tests.RecipeUpgradeTests.RunSuite(executable)),
+    ("BulkUpdate", () => Coquena.Tests.BulkUpdateTests.RunSuite()),
     ("Combination", Coquena.Tests.CombinationTests.Run),
     ("PresetPublication", Coquena.Tests.PresetPublicationTests.Run),
     ("Backend", () => Coquena.Tests.BackendTests.Run(executable)),

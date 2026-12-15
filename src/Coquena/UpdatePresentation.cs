@@ -33,7 +33,7 @@ public static class UpdatePresentation
         return new(applied > 0 ? "applied" : blocked ? "none-applied" : "nothing-to-do", applied, lines);
     }
 
-    public static void WriteUpdate(JsonObject report, TextWriter output)
+    public static void WriteUpdate(JsonObject report, TextWriter output, bool hint = true)
     {
         var summary = UpdateSummary(report);
         output.WriteLine(summary.Code switch
@@ -43,10 +43,10 @@ public static class UpdatePresentation
             _ => summary.Count == 1 ? Messages.UpdateOneAvailable : Messages.UpdateManyAvailable.Format(summary.Count)
         });
         foreach (var line in summary.Lines) output.WriteLine($"  {Glyph(line.Code)} {Name(line)}: {Text(line)}");
-        if (summary.Code == "updates-available") output.WriteLine(Messages.UpdateHowToApply);
+        if (hint && summary.Code == "updates-available") output.WriteLine(Messages.UpdateHowToApply);
     }
 
-    public static void WriteUpgrade(JsonObject report, TextWriter output)
+    public static void WriteUpgrade(JsonObject report, TextWriter output, bool hint = true)
     {
         var summary = UpgradeSummary(report);
         output.WriteLine(summary.Code switch
@@ -56,7 +56,7 @@ public static class UpdatePresentation
             _ => summary.Count == 1 ? Messages.UpgradeOneApplied : Messages.UpgradeManyApplied.Format(summary.Count)
         });
         foreach (var line in summary.Lines) output.WriteLine($"  {Glyph(line.Code)} {Name(line)}: {Text(line)}");
-        if (summary.Code == "applied") output.WriteLine(Messages.UpgradeRestartNotice);
+        if (hint && summary.Code == "applied") output.WriteLine(Messages.UpgradeRestartNotice);
     }
 
     private static JsonObject[] Resources(JsonObject report) =>

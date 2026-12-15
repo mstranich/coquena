@@ -28,6 +28,16 @@ public static partial class Messages
     public static readonly Text UpdateQueryFailed = new("the origin could not be queried; check the connection and repeat");
     public static readonly Text UpdateIntervention = new("the origin changed and the files must be chosen; repeat update in an interactive terminal");
     public static readonly Text UpdateOrphaned = new("no longer in the origin");
+    // --all and --auto-clean.
+    public static readonly Text UpdateAllHowToApply = new("To apply them: coquena upgrade --all.");
+    public static readonly Text BulkNoScopes = new("There is no global definition or known project.");
+    public static readonly Text BulkUnreachable = new("skipped: the project folder is not accessible");
+    public static readonly Text BulkNotPrepared = new("skipped: nothing has been prepared yet");
+    public static readonly Text BulkNoCombinations = new("skipped: there are no registered recipes");
+    public static readonly Text BulkMissingFile = new("recipe skipped: the file {0} no longer exists");
+    public static readonly Text AutoCleanSkipped = new("Not cleaned, the upgrade did not succeed: {0}");
+    public static readonly Text UpdateUsage = new("update [-f file]... [--env-file file]... [--project-directory path] [--select reference]... [--json]\nupdate --global [--select reference]... [--json]\nupdate --all [--json]   Global scope and every recipe used in the known projects\nReferences: backend://variant, backend://alias, backend://project/alias, model://key, companion://key");
+    public static readonly Text UpgradeUsage = new("upgrade [-f file]... [--env-file file]... [--project-directory path] [--select reference]... [--auto-clean] [--json]\nupgrade --global [--select reference]... [--auto-clean] [--json]\nupgrade --all [--auto-clean] [--json]\n--auto-clean: after a successful upgrade, delete what is not used, without asking.\nReferences: backend://variant, backend://alias, backend://project/alias, model://key, companion://key");
     // New Coquena release notice (VersionNotice).
     public static readonly Text NewVersionCommand = new("Coquena {0} is available. To update: {1}");
     public static readonly Text NewVersionDownload = new("Coquena {0} is available: {1}");

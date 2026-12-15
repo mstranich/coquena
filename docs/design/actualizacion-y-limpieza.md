@@ -12,6 +12,22 @@ Edición YAML posterior invalida el plan: upgrade pide update nuevo, sin recalcu
 otro y aplicarlo silenciosamente. No actualizar otras combinaciones ni descubrir
 YAML desconocidos por adivinación.
 
+`update --all` y `upgrade --all` recorren el ámbito global y, en cada proyecto
+conocido de la home, todas sus combinaciones registradas. Cada combinación conserva
+su propio plan y publicación conjunta; no hay transacción global. Los proyectos
+inaccesibles o sin preparar y las combinaciones con archivos ausentes se informan y
+se omiten. El fallo de una combinación no detiene las demás y se refleja en el código
+de salida. No se admiten otros selectores de ámbito, archivos ni recursos.
+
+`upgrade --auto-clean` limpia sin pedir confirmación, al terminar todos los upgrades,
+los ámbitos cuyo upgrade salió bien, con las mismas protecciones que la limpieza.
+Un ámbito con alguna combinación fallida o recurso bloqueado por consulta,
+ambigüedad o intervención pendiente no se limpia. Un pin fijo o un recurso sin
+preparar no impiden limpiar.
+
+`update` consulta además la última release de Coquena, sin esperar el intervalo
+diario, y la informa al terminar según las reglas del aviso de versión nueva.
+
 ## Upgrade y publicación conjunta
 
 Aplicar el plan persistido sin editar YAML. Sin filtros, conjunto previsto; con
