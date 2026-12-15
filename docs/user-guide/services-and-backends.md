@@ -164,6 +164,16 @@ service:
         args: ["start-failed"]
 ```
 
+## When a preset fails to load
+
+If `coquena load` fails, Coquena tries to restore the version of that preset published
+before and load it again. The command still reports the failure, because the version
+you asked for did not load, and `coquena logs` shows the cause.
+
+After fixing the recipe, run `coquena up` or `coquena apply` again. An earlier load
+failure does not block them: Coquena names the presets that had not loaded and
+publishes the current recipe in the same run.
+
 ## Observe a service
 
 ```powershell
