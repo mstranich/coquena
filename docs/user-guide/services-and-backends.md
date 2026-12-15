@@ -58,7 +58,8 @@ llama.cpp publishes for your platform:
 `latest` only looks at the most recent builds llama.cpp has published. If none of them
 offers your platform and variant, Coquena says so and asks you to name a build. This
 is the case today for macOS Intel: llama.cpp no longer includes it in its recent
-builds, so set `version` to the last one that did (for example `b13171`).
+builds. On those Macs, set `version: b13171`, the last one that did, and
+`publish-to: self` in your recipe, so that it uses its own service with that build.
 
 Run `coquena system probe` to see your hardware and accelerators. When the probe
 suggests that your hardware may not support a variant, Coquena warns you and

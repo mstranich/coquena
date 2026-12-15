@@ -19,6 +19,9 @@ work="$(mktemp -d)"
 cd "$work"
 "$C" init
 "$C" backend set --version "$version" --variant "$variant"
+# The default global service always follows latest; only the recipe's own service uses a fixed release.
+service=default
+if [ "$version" != latest ]; then service=self; echo "publish-to: self" >> coquena.yaml; fi
 "$C" model set smol --repository bartowski/SmolLM2-135M-Instruct-GGUF --quantization Q8_0
 "$C" preset bind hola model model://smol
 # Runners are virtual machines: inference stays on the CPU.
@@ -27,7 +30,7 @@ cd "$work"
 "$C" ps
 "$C" chat hola -p "Di hola mundo" --json | tee chat.json
 jq -e '.response | length > 0' chat.json >/dev/null
-"$C" logs | tail -5
-"$C" service stop
+"$C" service "$service" logs | tail -5
+"$C" service "$service" stop
 sleep 2
 if pgrep -fl llama-server; then echo "La parada dejó procesos de llama-server."; exit 1; fi
