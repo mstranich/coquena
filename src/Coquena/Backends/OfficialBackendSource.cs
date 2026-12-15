@@ -52,7 +52,7 @@ public sealed class OfficialBackendSource(HttpClient client)
         { throw new BackendException("remote-timeout", Messages.BackendQueryTimedOutSelectionUnresolved.ToString()); }
     }
 
-    private const int PageSize = 30;
+    private const int PageSize = 10;
 
     // The first listing page that holds numeric builds, with whether the listing ends there.
     private async Task<(List<OfficialRelease> Builds, bool Complete)> LatestPageAsync(CancellationToken cancellation)

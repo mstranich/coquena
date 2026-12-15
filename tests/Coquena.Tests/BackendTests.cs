@@ -226,7 +226,7 @@ internal static class BackendTests
             using var fixture = new Fixture(_ => new(status)); using var client = new HttpClient(fixture);
             Fails(() => new OfficialBackendSource(client).ResolveAsync(hardware, null, "b1").GetAwaiter().GetResult(), code);
         }
-        var full = Enumerable.Range(0, 29).Select(i => Release($"b{200 - i}", "cpu-arm64")).ToArray();
+        var full = Enumerable.Range(0, 9).Select(i => Release($"b{200 - i}", "cpu-arm64")).ToArray();
         using (var fixture = new Fixture(path => path.Contains("?per_page") ? Page(full) : throw new Exception("tags must not be walked")))
         using (var client = new HttpClient(fixture))
         {
